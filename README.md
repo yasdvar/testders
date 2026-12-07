@@ -152,4 +152,35 @@ Xeyr. Spring default olaraq yalnız unchecked exception-larda (`RuntimeException
 Daxili metod (`REQUIRED`) eyni tranzaksiyaya qoşulub. O exception atanda tranzaksiya artıq rollback-only işarələnir. Xarici metod exception-u `catch` edib normal bitirsə də, `commit` zamanı Spring tranzaksiyanın rollback-only olduğunu görür, rollback edir və `UnexpectedRollbackException` ("Transaction silently rolled back because it has been marked as rollback-only") atır. Yəni exception-u udmaq tranzaksiyanı xilas etmir; ya ayrı tranzaksiya (`REQUIRES_NEW` və ya `NESTED`) lazımdır, ya da exception yenidən atılmalıdır.
 
 
+## Hissə D – Isolation Level
 
+### Endpoint-lər və Ssenarilər
+
+* **D1 – Non-repeatable read:** `GET /api/isolation/departments/{id}/salary-report?isolation=...&delayMs=8000`
+  Departamentin orta maaşını (`avg`) iki dəfə hesablayır, arada `delayMs` qədər gözləyir. Gözləmə vaxtı paralel sorğu ilə işçinin maaşını dəyişdikdə `READ_COMMITTED`-də iki fərqli, `REPEATABLE_READ`-də isə eyni nəticə qayıdır.
+* **D2 – Lost update:** `POST /api/isolation/employees/{id}/raise?amount=100&isolation=...&delayMs=8000`
+  Eyni işçiyə eyni anda iki dəfə `+100` maaş artımı göndərilir. `READ_COMMITTED`-də yeniləmələrdən biri itir (cəmi `+100` artır), `REPEATABLE_READ`-də isə ikinci sorğu `could not serialize access due to concurrent update` xətası ilə kəsilir və **409 Conflict** qayıdır.
+* **D3 – Write skew:** `POST /api/isolation/courses/{courseId}/enroll/{studentId}?isolation=...&delayMs=8000`
+  Tutumu `1` olan kursa eyni anda iki fərqli tələbə yazılır. `REPEATABLE_READ`-də hər ikisi yazılır (kurs tutumu aşılır), `SERIALIZABLE`-də isə biri **409 Conflict** alır.
+
+### `scripts/isolation-demo.sh` skriptinin işlədilməsi
+
+Paralel sorğuları eyni vaxtda göndərmək üçün terminalda layihənin kök qovluğundan bu əmrləri icra edin:
+
+```bash
+chmod +x scripts/isolation-demo.sh
+./scripts/isolation-demo.sh
+
+
+Suallar
+1. PostgreSQL-də READ_UNCOMMITTED niyə əslində READ_COMMITTED kimi işləyir? Dirty read-i niyə göstərə bilmirik?
+PostgreSQL MVCC (Multi-Version Concurrency Control) arxitekturası ilə işləyir: tranzaksiya məlumatı dəyişəndə köhnə sətrin üstündən yazmır, yeni versiya yaradır və həmin versiya COMMIT olunana qədər digər tranzaksiyalara görünmür. SQL standartına uyğunluq üçün READ_UNCOMMITTED qəbul edilsə də, PostgreSQL daxildə onu READ_COMMITTED kimi işlədir və commit olunmamış (dirty) datanı oxumağa icazə vermir.
+
+2. PostgreSQL-in REPEATABLE_READ-i ANSI standartından nə ilə güclüdür (phantom read)?
+ANSI standartında REPEATABLE_READ yalnız mövcud sətirlərin dəyişməsinin qarşısını alır, amma digər tranzaksiyanın yeni əlavə etdiyi sətirləri (phantom read) görə bilir. PostgreSQL-də isə REPEATABLE_READ Snapshot Isolation istifadə edir — tranzaksiya başladığı anda bazanın ümumi görüntüsünü (snapshot) götürür və bitənə qədər sonradan əlavə olunan yeni sətirləri də görmür, yəni phantom read də baş vermir.
+
+3. D2-ni isolation dəyişmədən necə həll etmək olar? (@Version optimistic lock, PESSIMISTIC_WRITE) – qısa müqayisə.
+
+@Version (Optimistic Lock): Entity-yə versiya sütunu əlavə olunur. Update zamanı versiya uyğun gəlmədikdə OptimisticLockException atılır. Bazada sətri kilidləmədiyi üçün oxuma çox olan yerlərdə sürətlidir, amma eyni sətrə paralel yazmalar çox olanda xəta verir və retry tələb edir.
+
+PESSIMISTIC_WRITE (SELECT ... FOR UPDATE): Sətir oxunan kimi bazada kilidlənir, birinci tranzaksiya bitənə qədər ikincisi gözləyir. Məlumat itkisinin qarşısını gözlətməklə alır və retry lazım olmur, amma sorğular növbəyə düşdüyü üçün performansı azaldır və deadlock riski yaradır.
