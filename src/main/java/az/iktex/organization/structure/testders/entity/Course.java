@@ -5,6 +5,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Cache;
+import org.hibernate.annotations.CacheConcurrencyStrategy;
+import org.hibernate.annotations.Check;
+
 
 import java.util.HashSet;
 import java.util.Set;
@@ -15,6 +19,8 @@ import java.util.Set;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Check(name = "chk_course_capacity",constraints = "capacity>0")
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE,region = "courses")
 public class Course {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,4 +41,7 @@ public class Course {
 
     @ManyToMany(mappedBy ="courses",fetch = FetchType.LAZY)
     private Set<Student> students=new HashSet<>();
+
+    @Column(name="capacity",nullable = false)
+    private Integer capacity;
 }

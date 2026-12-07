@@ -86,4 +86,15 @@ public class CourseService {
         return courseRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Course not found: " + id));
     }
+
+    @Transactional(readOnly = true)
+    public CourseResponse getByIdWithStudents(Long id){
+        Course course=courseRepository.findByIdWithStudents(id).orElseThrow(()->new EntityNotFoundException("Course not found"));
+        return courseMapper.toResponse(course);
+
+    }
+    @Transactional
+    public int increaseAllCapacity(int delta){
+        return courseRepository.increaseAllCapacity(delta);
+    }
 }

@@ -1,0 +1,1379 @@
+{
+  "info": {
+    "_postman_id": "3cc8f3a1-7090-4da5-a4a1-02c8419ec6cb",
+    "name": "school-api: Isolation (Hissə D)",
+    "description": "Tapşırıq 2, Hissə D: isolation level demoları (D1, D2, D3).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58737228",
+    "_collection_link": "https://go.postman.co/collection/58737228-3cc8f3a1-7090-4da5-a4a1-02c8419ec6cb?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Isolation",
+      "item": [
+        {
+          "name": "D1 – Non-repeatable read (READ_COMMITTED vs REPEATABLE_READ)",
+          "item": [
+            {
+              "name": "0. İlkin orta maaş (departament)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "console.log('İlkin avg = ' + pm.response.text());"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/department/{{d1DepartmentId}}/average-salary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "department",
+                    "{{d1DepartmentId}}",
+                    "average-salary"
+                  ]
+                },
+                "description": "Başlamazdan əvvəl departamentin orta maaşına baxın."
+              },
+              "response": []
+            },
+            {
+              "name": "1A. [TAB 1] READ_COMMITTED – salary-report (8 san gözləyir)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "const j = pm.response.json();",
+                      "console.log('RC: first=' + j.firstAvg + ' second=' + j.secondAvg + ' isolation=' + j.isolation);",
+                      "pm.test('Cavabda firstAvg, secondAvg, isolation var', () => {",
+                      "  pm.expect(j).to.have.property('firstAvg');",
+                      "  pm.expect(j).to.have.property('secondAvg');",
+                      "  pm.expect(j).to.have.property('isolation');",
+                      "});",
+                      "pm.test('READ_COMMITTED: iki dəyər FƏRQLİDİR (non-repeatable read baş verdi)', () => pm.expect(j.firstAvg).to.not.eql(j.secondAvg));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/isolation/departments/{{d1DepartmentId}}/salary-report?isolation=READ_COMMITTED&delayMs={{delayMs}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "isolation",
+                    "departments",
+                    "{{d1DepartmentId}}",
+                    "salary-report"
+                  ],
+                  "query": [
+                    {
+                      "key": "isolation",
+                      "value": "READ_COMMITTED"
+                    },
+                    {
+                      "key": "delayMs",
+                      "value": "{{delayMs}}"
+                    }
+                  ]
+                },
+                "description": "ÖNCƏ bunu Send edin, dərhal 1B-yə keçib Send edin (delayMs bitməmiş)."
+              },
+              "response": []
+            },
+            {
+              "name": "1B. [TAB 2] İşçinin maaşını dəyiş (1A gözləyərkən göndər)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Hər dəfə fərqli maaş göndəririk ki, avg mütləq dəyişsin",
+                      "pm.collectionVariables.set('d1NewSalary', 5000 + Math.floor(Math.random() * 900) + 50);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "console.log('İşçinin yeni maaşı: ' + pm.collectionVariables.get('d1NewSalary'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Rashad\",\n  \"surname\": \"Aliyev\",\n  \"salary\": {{d1NewSalary}},\n  \"departmentId\": {{d1DepartmentId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{d1EmployeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{d1EmployeeId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2A. [TAB 1] REPEATABLE_READ – salary-report (8 san gözləyir)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "const j = pm.response.json();",
+                      "console.log('RR: first=' + j.firstAvg + ' second=' + j.secondAvg + ' isolation=' + j.isolation);",
+                      "pm.test('Cavabda firstAvg, secondAvg, isolation var', () => {",
+                      "  pm.expect(j).to.have.property('firstAvg');",
+                      "  pm.expect(j).to.have.property('secondAvg');",
+                      "  pm.expect(j).to.have.property('isolation');",
+                      "});",
+                      "pm.test('REPEATABLE_READ: iki dəyər EYNİDİR (non-repeatable read yoxdur)', () => pm.expect(j.firstAvg).to.eql(j.secondAvg));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/isolation/departments/{{d1DepartmentId}}/salary-report?isolation=REPEATABLE_READ&delayMs={{delayMs}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "isolation",
+                    "departments",
+                    "{{d1DepartmentId}}",
+                    "salary-report"
+                  ],
+                  "query": [
+                    {
+                      "key": "isolation",
+                      "value": "REPEATABLE_READ"
+                    },
+                    {
+                      "key": "delayMs",
+                      "value": "{{delayMs}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2B. [TAB 2] İşçinin maaşını dəyiş (2A gözləyərkən göndər)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Hər dəfə fərqli maaş göndəririk ki, avg mütləq dəyişsin",
+                      "pm.collectionVariables.set('d1NewSalary', 5000 + Math.floor(Math.random() * 900) + 50);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "console.log('İşçinin yeni maaşı: ' + pm.collectionVariables.get('d1NewSalary'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Rashad\",\n  \"surname\": \"Aliyev\",\n  \"salary\": {{d1NewSalary}},\n  \"departmentId\": {{d1DepartmentId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{d1EmployeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{d1EmployeeId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3. Bonus: READ_UNCOMMITTED (PostgreSQL-də READ_COMMITTED kimi davranır)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "console.log('RU nəticəsi RC ilə eyni olmalıdır (dirty read görünmür): ' + pm.response.text());"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/isolation/departments/{{d1DepartmentId}}/salary-report?isolation=READ_UNCOMMITTED&delayMs={{delayMs}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "isolation",
+                    "departments",
+                    "{{d1DepartmentId}}",
+                    "salary-report"
+                  ],
+                  "query": [
+                    {
+                      "key": "isolation",
+                      "value": "READ_UNCOMMITTED"
+                    },
+                    {
+                      "key": "delayMs",
+                      "value": "{{delayMs}}"
+                    }
+                  ]
+                },
+                "description": "README sual 1 üçün. Gözləmə zamanı 1B kimi PUT göndərin: nəticə RC kimi olacaq."
+              },
+              "response": []
+            },
+            {
+              "name": "4. Yanlış isolation dəyəri (400 gözlənilir)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/isolation/departments/{{d1DepartmentId}}/salary-report?isolation=FOO&delayMs=0",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "isolation",
+                    "departments",
+                    "{{d1DepartmentId}}",
+                    "salary-report"
+                  ],
+                  "query": [
+                    {
+                      "key": "isolation",
+                      "value": "FOO"
+                    },
+                    {
+                      "key": "delayMs",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "Gözlənilən: RC-də firstAvg ≠ secondAvg, RR-də firstAvg = secondAvg."
+        },
+        {
+          "name": "D2 – Lost update (READ_COMMITTED vs REPEATABLE_READ)",
+          "item": [
+            {
+              "name": "A) READ_COMMITTED (zəif) – lost update",
+              "item": [
+                {
+                  "name": "0. Reset: maaşı başlanğıc dəyərə qaytar",
+                  "event": [
+                    {
+                      "listen": "prerequest",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.collectionVariables.set('d2Ok', 0);",
+                          "pm.collectionVariables.set('d2Conflict', 0);"
+                        ]
+                      }
+                    },
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Aysel\",\n  \"surname\": \"Mammadova\",\n  \"salary\": {{d2StartSalary}},\n  \"departmentId\": {{d1DepartmentId}}\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/employees/{{d2EmployeeId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "employees",
+                        "{{d2EmployeeId}}"
+                      ]
+                    },
+                    "description": "Hər testdən əvvəl işlədin. Aysel Mammadova = seed-də 1-ci işçi (3200 → 3000-ə qaytarırıq)."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "1. Maaş ƏVVƏL",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                          "const s = pm.response.json().salary;",
+                          "pm.collectionVariables.set('d2Before', s);",
+                          "console.log('Maaş əvvəl: ' + s);"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/employees/{{d2EmployeeId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "employees",
+                        "{{d2EmployeeId}}"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2A. [TAB 1] raise +100 (READ_COMMITTED)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const c = pm.response.code;",
+                          "pm.test('Status 200 və ya 409', () => pm.expect([200, 409]).to.include(c));",
+                          "const k = c === 200 ? 'd2Ok' : 'd2Conflict';",
+                          "pm.collectionVariables.set(k, Number(pm.collectionVariables.get(k) || 0) + 1);",
+                          "console.log('READ_COMMITTED TAB1: HTTP ' + c + ' -> ' + pm.response.text());"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/isolation/employees/{{d2EmployeeId}}/raise?amount={{d2Amount}}&isolation=READ_COMMITTED&delayMs={{delayMs}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "isolation",
+                        "employees",
+                        "{{d2EmployeeId}}",
+                        "raise"
+                      ],
+                      "query": [
+                        {
+                          "key": "amount",
+                          "value": "{{d2Amount}}"
+                        },
+                        {
+                          "key": "isolation",
+                          "value": "READ_COMMITTED"
+                        },
+                        {
+                          "key": "delayMs",
+                          "value": "{{delayMs}}"
+                        }
+                      ]
+                    },
+                    "description": "İki sorğu (TAB 1 və TAB 2) delayMs bitməmiş göndərilməlidir."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2B. [TAB 2] raise +100 (READ_COMMITTED)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const c = pm.response.code;",
+                          "pm.test('Status 200 və ya 409', () => pm.expect([200, 409]).to.include(c));",
+                          "const k = c === 200 ? 'd2Ok' : 'd2Conflict';",
+                          "pm.collectionVariables.set(k, Number(pm.collectionVariables.get(k) || 0) + 1);",
+                          "console.log('READ_COMMITTED TAB2: HTTP ' + c + ' -> ' + pm.response.text());"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/isolation/employees/{{d2EmployeeId}}/raise?amount={{d2Amount}}&isolation=READ_COMMITTED&delayMs={{delayMs}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "isolation",
+                        "employees",
+                        "{{d2EmployeeId}}",
+                        "raise"
+                      ],
+                      "query": [
+                        {
+                          "key": "amount",
+                          "value": "{{d2Amount}}"
+                        },
+                        {
+                          "key": "isolation",
+                          "value": "READ_COMMITTED"
+                        },
+                        {
+                          "key": "delayMs",
+                          "value": "{{delayMs}}"
+                        }
+                      ]
+                    },
+                    "description": "İki sorğu (TAB 1 və TAB 2) delayMs bitməmiş göndərilməlidir."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "3. Maaş SONRA",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                          "const after = Number(pm.response.json().salary);",
+                          "const before = Number(pm.collectionVariables.get('d2Before'));",
+                          "const amount = Number(pm.collectionVariables.get('d2Amount'));",
+                          "const ok = Number(pm.collectionVariables.get('d2Ok'));",
+                          "const conflict = Number(pm.collectionVariables.get('d2Conflict'));",
+                          "console.log('Əvvəl=' + before + ' Sonra=' + after + ' 200 sayı=' + ok + ' 409 sayı=' + conflict);",
+                          "pm.test('LOST UPDATE: 2 sorğu 200 aldı, amma maaş yalnız +amount artdı', () => {",
+                          "  pm.expect(ok).to.eql(2);",
+                          "  pm.expect(after).to.eql(before + amount);",
+                          "});"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/employees/{{d2EmployeeId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "employees",
+                        "{{d2EmployeeId}}"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ],
+              "description": "Gözlənilən: hər iki sorğu 200, amma maaş yalnız +100 (bir yeniləmə itdi)."
+            },
+            {
+              "name": "B) REPEATABLE_READ (güclü) – 409",
+              "item": [
+                {
+                  "name": "0. Reset: maaşı başlanğıc dəyərə qaytar",
+                  "event": [
+                    {
+                      "listen": "prerequest",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.collectionVariables.set('d2Ok', 0);",
+                          "pm.collectionVariables.set('d2Conflict', 0);"
+                        ]
+                      }
+                    },
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Aysel\",\n  \"surname\": \"Mammadova\",\n  \"salary\": {{d2StartSalary}},\n  \"departmentId\": {{d1DepartmentId}}\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/employees/{{d2EmployeeId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "employees",
+                        "{{d2EmployeeId}}"
+                      ]
+                    },
+                    "description": "Hər testdən əvvəl işlədin. Aysel Mammadova = seed-də 1-ci işçi (3200 → 3000-ə qaytarırıq)."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "1. Maaş ƏVVƏL",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                          "const s = pm.response.json().salary;",
+                          "pm.collectionVariables.set('d2Before', s);",
+                          "console.log('Maaş əvvəl: ' + s);"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/employees/{{d2EmployeeId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "employees",
+                        "{{d2EmployeeId}}"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2A. [TAB 1] raise +100 (REPEATABLE_READ)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const c = pm.response.code;",
+                          "pm.test('Status 200 və ya 409', () => pm.expect([200, 409]).to.include(c));",
+                          "const k = c === 200 ? 'd2Ok' : 'd2Conflict';",
+                          "pm.collectionVariables.set(k, Number(pm.collectionVariables.get(k) || 0) + 1);",
+                          "console.log('REPEATABLE_READ TAB1: HTTP ' + c + ' -> ' + pm.response.text());"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/isolation/employees/{{d2EmployeeId}}/raise?amount={{d2Amount}}&isolation=REPEATABLE_READ&delayMs={{delayMs}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "isolation",
+                        "employees",
+                        "{{d2EmployeeId}}",
+                        "raise"
+                      ],
+                      "query": [
+                        {
+                          "key": "amount",
+                          "value": "{{d2Amount}}"
+                        },
+                        {
+                          "key": "isolation",
+                          "value": "REPEATABLE_READ"
+                        },
+                        {
+                          "key": "delayMs",
+                          "value": "{{delayMs}}"
+                        }
+                      ]
+                    },
+                    "description": "İki sorğu (TAB 1 və TAB 2) delayMs bitməmiş göndərilməlidir."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2B. [TAB 2] raise +100 (REPEATABLE_READ)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const c = pm.response.code;",
+                          "pm.test('Status 200 və ya 409', () => pm.expect([200, 409]).to.include(c));",
+                          "const k = c === 200 ? 'd2Ok' : 'd2Conflict';",
+                          "pm.collectionVariables.set(k, Number(pm.collectionVariables.get(k) || 0) + 1);",
+                          "console.log('REPEATABLE_READ TAB2: HTTP ' + c + ' -> ' + pm.response.text());"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/isolation/employees/{{d2EmployeeId}}/raise?amount={{d2Amount}}&isolation=REPEATABLE_READ&delayMs={{delayMs}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "isolation",
+                        "employees",
+                        "{{d2EmployeeId}}",
+                        "raise"
+                      ],
+                      "query": [
+                        {
+                          "key": "amount",
+                          "value": "{{d2Amount}}"
+                        },
+                        {
+                          "key": "isolation",
+                          "value": "REPEATABLE_READ"
+                        },
+                        {
+                          "key": "delayMs",
+                          "value": "{{delayMs}}"
+                        }
+                      ]
+                    },
+                    "description": "İki sorğu (TAB 1 və TAB 2) delayMs bitməmiş göndərilməlidir."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "3. Maaş SONRA",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                          "const after = Number(pm.response.json().salary);",
+                          "const before = Number(pm.collectionVariables.get('d2Before'));",
+                          "const amount = Number(pm.collectionVariables.get('d2Amount'));",
+                          "const ok = Number(pm.collectionVariables.get('d2Ok'));",
+                          "const conflict = Number(pm.collectionVariables.get('d2Conflict'));",
+                          "console.log('Əvvəl=' + before + ' Sonra=' + after + ' 200 sayı=' + ok + ' 409 sayı=' + conflict);",
+                          "pm.test('RR: bir sorğu 409 aldı, maaş +amount artdı (itki yox, xəta var)', () => {",
+                          "  pm.expect(conflict).to.eql(1);",
+                          "  pm.expect(after).to.eql(before + amount);",
+                          "});"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/employees/{{d2EmployeeId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "employees",
+                        "{{d2EmployeeId}}"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ],
+              "description": "Gözlənilən: biri 200, digəri 409 (could not serialize access due to concurrent update)."
+            }
+          ]
+        },
+        {
+          "name": "D3 – Write skew (REPEATABLE_READ vs SERIALIZABLE)",
+          "item": [
+            {
+              "name": "A) REPEATABLE_READ (zəif) – kurs tutumu aşılır",
+              "item": [
+                {
+                  "name": "0a. Reset: 1-ci tələbəni kursdan çıxar",
+                  "event": [
+                    {
+                      "listen": "prerequest",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.collectionVariables.set('d3Ok', 0);",
+                          "pm.collectionVariables.set('d3Conflict', 0);"
+                        ]
+                      }
+                    },
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('204 (silindi) və ya 409 (zatən yazılmamışdı)', () => pm.expect([204, 409]).to.include(pm.response.code));"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/students/{{d3Student1}}/courses/{{d3CourseId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "students",
+                        "{{d3Student1}}",
+                        "courses",
+                        "{{d3CourseId}}"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "0b. Reset: 2-ci tələbəni kursdan çıxar",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('204 (silindi) və ya 409 (zatən yazılmamışdı)', () => pm.expect([204, 409]).to.include(pm.response.code));"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/students/{{d3Student2}}/courses/{{d3CourseId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "students",
+                        "{{d3Student2}}",
+                        "courses",
+                        "{{d3CourseId}}"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "0c. Kursdakı tələbə sayı (0 olmalıdır)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                          "pm.test('Say 0-dır', () => pm.expect(Number(pm.response.text())).to.eql(0));"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/courses/{{d3CourseId}}/students/count",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "courses",
+                        "{{d3CourseId}}",
+                        "students",
+                        "count"
+                      ]
+                    },
+                    "description": "Seed-də 'Limited Seminar' (capacity = 1) kursu: id=5."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2A. [TAB 1] 1-ci tələbə (REPEATABLE_READ)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const c = pm.response.code;",
+                          "pm.test('Status 200/201 və ya 409', () => pm.expect([200, 201, 409]).to.include(c));",
+                          "const k = c === 409 ? 'd3Conflict' : 'd3Ok';",
+                          "pm.collectionVariables.set(k, Number(pm.collectionVariables.get(k) || 0) + 1);",
+                          "console.log('REPEATABLE_READ TAB1: HTTP ' + c + ' -> ' + pm.response.text());"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/isolation/courses/{{d3CourseId}}/enroll/{{d3Student1}}?isolation=REPEATABLE_READ&delayMs={{delayMs}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "isolation",
+                        "courses",
+                        "{{d3CourseId}}",
+                        "enroll",
+                        "{{d3Student1}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "isolation",
+                          "value": "REPEATABLE_READ"
+                        },
+                        {
+                          "key": "delayMs",
+                          "value": "{{delayMs}}"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2B. [TAB 2] 2-ci tələbə (REPEATABLE_READ)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const c = pm.response.code;",
+                          "pm.test('Status 200/201 və ya 409', () => pm.expect([200, 201, 409]).to.include(c));",
+                          "const k = c === 409 ? 'd3Conflict' : 'd3Ok';",
+                          "pm.collectionVariables.set(k, Number(pm.collectionVariables.get(k) || 0) + 1);",
+                          "console.log('REPEATABLE_READ TAB2: HTTP ' + c + ' -> ' + pm.response.text());"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/isolation/courses/{{d3CourseId}}/enroll/{{d3Student2}}?isolation=REPEATABLE_READ&delayMs={{delayMs}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "isolation",
+                        "courses",
+                        "{{d3CourseId}}",
+                        "enroll",
+                        "{{d3Student2}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "isolation",
+                          "value": "REPEATABLE_READ"
+                        },
+                        {
+                          "key": "delayMs",
+                          "value": "{{delayMs}}"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "3. Kursdakı tələbə sayı SONRA",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                          "const n = Number(pm.response.text());",
+                          "const ok = Number(pm.collectionVariables.get('d3Ok'));",
+                          "const conflict = Number(pm.collectionVariables.get('d3Conflict'));",
+                          "console.log('Tələbə sayı=' + n + ' (capacity=1) | uğurlu=' + ok + ' 409=' + conflict);",
+                          "pm.test('WRITE SKEW: capacity=1 olduğu halda 2 tələbə yazıldı', () => {",
+                          "  pm.expect(n).to.eql(2);",
+                          "  pm.expect(ok).to.eql(2);",
+                          "});"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/courses/{{d3CourseId}}/students/count",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "courses",
+                        "{{d3CourseId}}",
+                        "students",
+                        "count"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ],
+              "description": "Gözlənilən: hər iki tələbə yazılır, say = 2 > capacity (1)."
+            },
+            {
+              "name": "B) SERIALIZABLE (güclü) – biri 409",
+              "item": [
+                {
+                  "name": "0a. Reset: 1-ci tələbəni kursdan çıxar",
+                  "event": [
+                    {
+                      "listen": "prerequest",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.collectionVariables.set('d3Ok', 0);",
+                          "pm.collectionVariables.set('d3Conflict', 0);"
+                        ]
+                      }
+                    },
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('204 (silindi) və ya 409 (zatən yazılmamışdı)', () => pm.expect([204, 409]).to.include(pm.response.code));"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/students/{{d3Student1}}/courses/{{d3CourseId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "students",
+                        "{{d3Student1}}",
+                        "courses",
+                        "{{d3CourseId}}"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "0b. Reset: 2-ci tələbəni kursdan çıxar",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('204 (silindi) və ya 409 (zatən yazılmamışdı)', () => pm.expect([204, 409]).to.include(pm.response.code));"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/students/{{d3Student2}}/courses/{{d3CourseId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "students",
+                        "{{d3Student2}}",
+                        "courses",
+                        "{{d3CourseId}}"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "0c. Kursdakı tələbə sayı (0 olmalıdır)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                          "pm.test('Say 0-dır', () => pm.expect(Number(pm.response.text())).to.eql(0));"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/courses/{{d3CourseId}}/students/count",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "courses",
+                        "{{d3CourseId}}",
+                        "students",
+                        "count"
+                      ]
+                    },
+                    "description": "Seed-də 'Limited Seminar' (capacity = 1) kursu: id=5."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2A. [TAB 1] 1-ci tələbə (SERIALIZABLE)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const c = pm.response.code;",
+                          "pm.test('Status 200/201 və ya 409', () => pm.expect([200, 201, 409]).to.include(c));",
+                          "const k = c === 409 ? 'd3Conflict' : 'd3Ok';",
+                          "pm.collectionVariables.set(k, Number(pm.collectionVariables.get(k) || 0) + 1);",
+                          "console.log('SERIALIZABLE TAB1: HTTP ' + c + ' -> ' + pm.response.text());"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/isolation/courses/{{d3CourseId}}/enroll/{{d3Student1}}?isolation=SERIALIZABLE&delayMs={{delayMs}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "isolation",
+                        "courses",
+                        "{{d3CourseId}}",
+                        "enroll",
+                        "{{d3Student1}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "isolation",
+                          "value": "SERIALIZABLE"
+                        },
+                        {
+                          "key": "delayMs",
+                          "value": "{{delayMs}}"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2B. [TAB 2] 2-ci tələbə (SERIALIZABLE)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "const c = pm.response.code;",
+                          "pm.test('Status 200/201 və ya 409', () => pm.expect([200, 201, 409]).to.include(c));",
+                          "const k = c === 409 ? 'd3Conflict' : 'd3Ok';",
+                          "pm.collectionVariables.set(k, Number(pm.collectionVariables.get(k) || 0) + 1);",
+                          "console.log('SERIALIZABLE TAB2: HTTP ' + c + ' -> ' + pm.response.text());"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/isolation/courses/{{d3CourseId}}/enroll/{{d3Student2}}?isolation=SERIALIZABLE&delayMs={{delayMs}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "isolation",
+                        "courses",
+                        "{{d3CourseId}}",
+                        "enroll",
+                        "{{d3Student2}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "isolation",
+                          "value": "SERIALIZABLE"
+                        },
+                        {
+                          "key": "delayMs",
+                          "value": "{{delayMs}}"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "3. Kursdakı tələbə sayı SONRA",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                          "const n = Number(pm.response.text());",
+                          "const ok = Number(pm.collectionVariables.get('d3Ok'));",
+                          "const conflict = Number(pm.collectionVariables.get('d3Conflict'));",
+                          "console.log('Tələbə sayı=' + n + ' (capacity=1) | uğurlu=' + ok + ' 409=' + conflict);",
+                          "pm.test('SERIALIZABLE: yalnız 1 tələbə yazıldı, digəri 409', () => {",
+                          "  pm.expect(n).to.eql(1);",
+                          "  pm.expect(conflict).to.eql(1);",
+                          "});"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/courses/{{d3CourseId}}/students/count",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "courses",
+                        "{{d3CourseId}}",
+                        "students",
+                        "count"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ],
+              "description": "Gözlənilən: biri 409 (could not serialize access due to read/write dependencies), say = 1."
+            }
+          ]
+        }
+      ],
+      "description": "PARALEL SORĞU QAYDASI: Collection Runner sorğuları ardıcıl işlədir, ona görə anomaliya görünməz. '[TAB 1]' və '[TAB 2]' sorğularını ayrı tab-larda açın: TAB 1-i Send edin, delayMs (8 san) bitməmiş TAB 2-ni Send edin. Dəqiq paralellik üçün scripts/isolation-demo.sh istifadə edin."
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/test-demo"
+    },
+    {
+      "key": "delayMs",
+      "value": "8000"
+    },
+    {
+      "key": "d1DepartmentId",
+      "value": "1"
+    },
+    {
+      "key": "d1EmployeeId",
+      "value": "2"
+    },
+    {
+      "key": "d2EmployeeId",
+      "value": "1"
+    },
+    {
+      "key": "d2StartSalary",
+      "value": "3000"
+    },
+    {
+      "key": "d2Amount",
+      "value": "100"
+    },
+    {
+      "key": "d3CourseId",
+      "value": "5"
+    },
+    {
+      "key": "d3Student1",
+      "value": "1"
+    },
+    {
+      "key": "d3Student2",
+      "value": "2"
+    },
+    {
+      "key": "d1NewSalary",
+      "value": ""
+    }
+  ]
+}

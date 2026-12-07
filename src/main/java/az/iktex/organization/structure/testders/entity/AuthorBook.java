@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CacheConcurrencyStrategy;
 /*
 Ustunluk: authorBook elave bir entity kimi idare oluna bilir meselen istesek
 sutunda elave ede bilerik
@@ -21,6 +22,7 @@ uniqueConstraints = @UniqueConstraint(name ="uk_author_book",
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_WRITE,region = "author-books")
 public class AuthorBook {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

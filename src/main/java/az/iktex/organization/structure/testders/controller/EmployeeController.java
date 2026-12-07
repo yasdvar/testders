@@ -1,6 +1,7 @@
 package az.iktex.organization.structure.testders.controller;
 
 import az.iktex.organization.structure.testders.request.EmployeeRequest;
+import az.iktex.organization.structure.testders.request.TransferRequest;
 import az.iktex.organization.structure.testders.response.EmployeeResponse;
 import az.iktex.organization.structure.testders.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
@@ -52,5 +53,11 @@ public class EmployeeController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         employeeService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+    @PostMapping("/{id}/transfer")
+    public ResponseEntity<EmployeeResponse> transfer(@PathVariable Long id,
+                                                     @RequestBody TransferRequest request){
+        return ResponseEntity.ok(employeeService.transfer(id,request));
+
     }
 }

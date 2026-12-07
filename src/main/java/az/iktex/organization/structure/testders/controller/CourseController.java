@@ -57,4 +57,14 @@ public class CourseController {
         courseService.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/{id}/with-students")
+    public ResponseEntity<CourseResponse> getByIdWithStudents(@PathVariable Long id) {
+        return ResponseEntity.ok(courseService.getByIdWithStudents(id));
+    }
+
+    @PutMapping("/capacity/increase")
+    public ResponseEntity<Integer> increaseAllCapacity(@RequestParam Integer delta) {
+        return ResponseEntity.ok(courseService.increaseAllCapacity(delta));
+    }
 }

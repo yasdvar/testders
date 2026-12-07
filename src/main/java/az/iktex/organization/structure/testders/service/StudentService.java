@@ -10,6 +10,7 @@ import az.iktex.organization.structure.testders.response.StudentResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -21,6 +22,7 @@ public class StudentService {
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
     private final StudentMapper studentMapper;
+    private final EnrollmentService enrollmentService;
 
     @Transactional
     public StudentResponse create(StudentRequest request) {
@@ -59,15 +61,17 @@ public class StudentService {
         studentRepository.delete(student);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRED)
     public StudentResponse enroll(Long studentId, Long courseId) {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new EntityNotFoundException("Student not found: " + studentId));
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new EntityNotFoundException("Course not found: " + courseId));
+
         if (studentRepository.existsByIdAndCoursesId(studentId, courseId)) {
             throw new IllegalStateException("Student is already enrolled in this course");
         }
+        enrollmentService.reserveSeat(courseId);
         student.addCourse(course); // iki tərəfi sinxron saxlayır
         return studentMapper.toDetailResponse(student);
     }
@@ -83,4 +87,5 @@ public class StudentService {
         }
         student.removeCourse(course);
     }
+
 }

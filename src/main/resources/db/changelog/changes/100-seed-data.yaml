@@ -1,0 +1,368 @@
+databaseChangeLog:
+  - changeSet:
+      id: 100-1
+      author: yasar-123
+      context: dev
+      changes:
+        - insert:
+            tableName: departments
+            columns:
+              - column: {name: name, value: 'IT'}
+              - column: {name: location, value: 'Baku'}
+              - column: {name: phone, value: '+994121111111'}
+        - insert:
+            tableName: departments
+            columns:
+              - column: {name: name, value: 'HR'}
+              - column: {name: location, value: 'Baku'}
+              - column: {name: phone, value: '+994122222222'}
+        - insert:
+            tableName: departments
+            columns:
+              - column: {name: name, value: 'Finance'}
+              - column: {name: location, value: 'Ganja'}
+              - column: {name: phone, value: '+994123333333'}
+      rollback:
+        - delete:
+            tableName: departments
+  - changeSet:
+      id: 100-2
+      author: yasar-123
+      context: dev
+      changes:
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Aysel'}
+              - column: {name: surname, value: 'Mammadova'}
+              - column: {name: salary, valueNumeric: 3200}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'IT')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Rashad'}
+              - column: {name: surname, value: 'Aliyev'}
+              - column: {name: salary, valueNumeric: 4100}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'IT')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Leyla'}
+              - column: {name: surname, value: 'Hasanova'}
+              - column: {name: salary, valueNumeric: 2800}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'HR')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Elvin'}
+              - column: {name: surname, value: 'Guliyev'}
+              - column: {name: salary, valueNumeric: 3500}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'IT')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Nigar'}
+              - column: {name: surname, value: 'Ismayilova'}
+              - column: {name: salary, valueNumeric: 2600}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'HR')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Tural'}
+              - column: {name: surname, value: 'Huseynov'}
+              - column: {name: salary, valueNumeric: 5200}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'Finance')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Sevinj'}
+              - column: {name: surname, value: 'Karimova'}
+              - column: {name: salary, valueNumeric: 3900}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'Finance')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Orkhan'}
+              - column: {name: surname, value: 'Mirzayev'}
+              - column: {name: salary, valueNumeric: 4500}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'IT')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Gunel'}
+              - column: {name: surname, value: 'Rzayeva'}
+              - column: {name: salary, valueNumeric: 3100}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'HR')"}
+        - insert:
+            tableName: employees
+            columns:
+              - column: {name: name, value: 'Kamran'}
+              - column: {name: surname, value: 'Jafarov'}
+              - column: {name: salary, valueNumeric: 6000}
+              - column: {name: department_id, valueComputed: "(SELECT id FROM departments WHERE name = 'Finance')"}
+      rollback:
+        - delete:
+            tableName: employees
+  - changeSet:
+      id: 100-3
+      author: yasar-123
+      context: dev
+      changes:
+        - insert:
+            tableName: courses
+            columns:
+              - column: {name: title, value: 'Java Core'}
+              - column: {name: credit, valueNumeric: 5}
+              - column: {name: teacher, value: 'Farid Nasirov'}
+              - column: {name: capacity, valueNumeric: 30}
+        - insert:
+            tableName: courses
+            columns:
+              - column: {name: title, value: 'Spring Boot'}
+              - column: {name: credit, valueNumeric: 6}
+              - column: {name: teacher, value: 'Samira Aghayeva'}
+              - column: {name: capacity, valueNumeric: 30}
+        - insert:
+            tableName: courses
+            columns:
+              - column: {name: title, value: 'Databases'}
+              - column: {name: credit, valueNumeric: 4}
+              - column: {name: teacher, value: 'Elnur Valiyev'}
+              - column: {name: capacity, valueNumeric: 25}
+        - insert:
+            tableName: courses
+            columns:
+              - column: {name: title, value: 'Algorithms'}
+              - column: {name: credit, valueNumeric: 5}
+              - column: {name: teacher, value: 'Ramin Abbasov'}
+              - column: {name: capacity, valueNumeric: 40}
+        - insert:
+            tableName: courses
+            columns:
+              - column: {name: title, value: 'Limited Seminar'}
+              - column: {name: credit, valueNumeric: 2}
+              - column: {name: teacher, value: 'Ulviyya Safarova'}
+              - column: {name: capacity, valueNumeric: 1}
+      rollback:
+        - delete:
+            tableName: courses
+  - changeSet:
+      id: 100-4
+      author: yasar-123
+      context: dev
+      changes:
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Ali'}
+              - column: {name: surname, value: 'Hajiyev'}
+              - column: {name: age, valueNumeric: 19}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Vusal'}
+              - column: {name: surname, value: 'Mustafayev'}
+              - column: {name: age, valueNumeric: 20}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Zeynab'}
+              - column: {name: surname, value: 'Aslanova'}
+              - column: {name: age, valueNumeric: 21}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Murad'}
+              - column: {name: surname, value: 'Safarov'}
+              - column: {name: age, valueNumeric: 22}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Nurlan'}
+              - column: {name: surname, value: 'Bagirov'}
+              - column: {name: age, valueNumeric: 19}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Aytan'}
+              - column: {name: surname, value: 'Rahimova'}
+              - column: {name: age, valueNumeric: 20}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Emin'}
+              - column: {name: surname, value: 'Quliyev'}
+              - column: {name: age, valueNumeric: 23}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Fidan'}
+              - column: {name: surname, value: 'Mammadli'}
+              - column: {name: age, valueNumeric: 21}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Cavid'}
+              - column: {name: surname, value: 'Shirinov'}
+              - column: {name: age, valueNumeric: 22}
+        - insert:
+            tableName: students
+            columns:
+              - column: {name: name, value: 'Lamiya'}
+              - column: {name: surname, value: 'Orujova'}
+              - column: {name: age, valueNumeric: 20}
+      rollback:
+        - delete:
+            tableName: students
+  - changeSet:
+      id: 100-5
+      author: yasar-123
+      context: dev
+      changes:
+        - insert:
+            tableName: authors
+            columns:
+              - column: {name: name, value: 'Nizami'}
+              - column: {name: surname, value: 'Ganjavi'}
+              - column: {name: country, value: 'Azerbaijan'}
+        - insert:
+            tableName: authors
+            columns:
+              - column: {name: name, value: 'Fuzuli'}
+              - column: {name: surname, value: 'Baghdadi'}
+              - column: {name: country, value: 'Iraq'}
+        - insert:
+            tableName: authors
+            columns:
+              - column: {name: name, value: 'Leo'}
+              - column: {name: surname, value: 'Tolstoy'}
+              - column: {name: country, value: 'Russia'}
+        - insert:
+            tableName: authors
+            columns:
+              - column: {name: name, value: 'George'}
+              - column: {name: surname, value: 'Orwell'}
+              - column: {name: country, value: 'UK'}
+        - insert:
+            tableName: authors
+            columns:
+              - column: {name: name, value: 'Haruki'}
+              - column: {name: surname, value: 'Murakami'}
+              - column: {name: country, value: 'Japan'}
+      rollback:
+        - delete:
+            tableName: authors
+  - changeSet:
+      id: 100-6
+      author: yasar-123
+      context: dev
+      changes:
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: title, value: 'Khamsa'}
+              - column: {name: price, valueNumeric: 15.5}
+              - column: {name: page_count, valueNumeric: 420}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: title, value: 'Leyli and Majnun'}
+              - column: {name: price, valueNumeric: 9.9}
+              - column: {name: page_count, valueNumeric: 210}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: title, value: 'War and Peace'}
+              - column: {name: price, valueNumeric: 22.0}
+              - column: {name: page_count, valueNumeric: 1225}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: title, value: '1984'}
+              - column: {name: price, valueNumeric: 11.75}
+              - column: {name: page_count, valueNumeric: 328}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: title, value: 'Animal Farm'}
+              - column: {name: price, valueNumeric: 7.5}
+              - column: {name: page_count, valueNumeric: 112}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: title, value: 'Kafka on the Shore'}
+              - column: {name: price, valueNumeric: 13.4}
+              - column: {name: page_count, valueNumeric: 505}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: title, value: 'Norwegian Wood'}
+              - column: {name: price, valueNumeric: 12.2}
+              - column: {name: page_count, valueNumeric: 296}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: title, value: 'Anna Karenina'}
+              - column: {name: price, valueNumeric: 18.9}
+              - column: {name: page_count, valueNumeric: 864}
+      rollback:
+        - delete:
+            tableName: books
+  - changeSet:
+      id: 100-7
+      author: yasar-123
+      context: dev
+      changes:
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Ganjavi')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'Khamsa')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Ganjavi')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'Leyli and Majnun')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Baghdadi')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'Leyli and Majnun')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Tolstoy')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'War and Peace')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Tolstoy')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'Anna Karenina')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Orwell')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = '1984')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Orwell')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'Animal Farm')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Murakami')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'Kafka on the Shore')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Murakami')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'Norwegian Wood')"}
+        - insert:
+            tableName: author_book
+            columns:
+              - column: {name: author_id, valueComputed: "(SELECT id FROM authors WHERE surname = 'Orwell')"}
+              - column: {name: book_id, valueComputed: "(SELECT id FROM books WHERE title = 'Norwegian Wood')"}
+      rollback:
+        - delete:
+            tableName: author_book

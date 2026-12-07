@@ -12,6 +12,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     boolean existsByIdAndCoursesId(Long studentId, Long coursesId);
     List<Student> findAllByCoursesId( Long id);
     List<Student> findAllByAgeGreaterThanEqual( Integer age);
+    long countByCoursesId(Long courseId);
 
 
     @Query("SELECT s from Student s left join fetch s.courses where s.id=:id")
