@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet: 
+      id: 006-1
+      author: yasar-123
+
+      changes:
+
+        - addColumn:
+            tableName: courses
+            columns:
+              - column:
+                  name: capacity
+                  type: INTEGER
+                  defaultValueNumeric: 30
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            tableName: courses
+            columnName: capacity
+  - changeSet:
+      id: 006-2
+      author: yasar-123
+      changes:
+        - sql:
+           sql: ALTER TABLE courses ADD CONSTRAINT chk_course_capacity CHECK (capacity > 0)
+      rollback:
+        - sql:
+           sql: ALTER TABLE courses DROP CONSTRAINT chk_course_capacity
+

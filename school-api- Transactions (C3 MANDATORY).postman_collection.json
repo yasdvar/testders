@@ -1,0 +1,272 @@
+{
+  "info": {
+    "_postman_id": "a1c65401-c55f-4f59-a9f9-07cb553e80f5",
+    "name": "school-api: Transactions (C3 MANDATORY)",
+    "description": "Hissə C3. Yoxlama SQL: SELECT * FROM student_course;",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58737228",
+    "_collection_link": "https://go.postman.co/collection/58737228-a1c65401-c55f-4f59-a9f9-07cb553e80f5?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Transactions C3",
+      "item": [
+        {
+          "name": "C3-1. MANDATORY: tranzaksiyasız çağırış → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', function(){ pm.response.to.have.status(409); });",
+                  "pm.test('Mesaj', function(){ pm.expect(pm.response.json().message).to.include('No existing transaction'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tx-demo/reserve-seat/{{courseOpen}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tx-demo",
+                "reserve-seat",
+                "{{courseOpen}}"
+              ]
+            },
+            "description": "Controller-də @Transactional yoxdur. IllegalTransactionStateException → 409. 'Seat reserved successfully' görünməməlidir."
+          },
+          "response": []
+        },
+        {
+          "name": "C3-2. enroll: boş yeri olan kurs → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function(){ pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{student1}}/courses/{{courseOpen}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{student1}}",
+                "courses",
+                "{{courseOpen}}"
+              ]
+            },
+            "description": "StudentService.enroll tranzaksiyası daxilində reserveSeat çağırılır. Logda 'Participating in existing transaction'."
+          },
+          "response": []
+        },
+        {
+          "name": "C3-3. enroll: təkrar yazılma → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', function(){ pm.response.to.have.status(409); });",
+                  "pm.test('Mesaj', function(){ pm.expect(pm.response.json().message).to.include('already enrolled'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{student1}}/courses/{{courseOpen}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{student1}}",
+                "courses",
+                "{{courseOpen}}"
+              ]
+            },
+            "description": "reserveSeat-dən əvvəl 'already enrolled' yoxlanır."
+          },
+          "response": []
+        },
+        {
+          "name": "C3-4. Limited Seminar (capacity 1): 1-ci tələbə → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function(){ pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{student1}}/courses/{{courseFull}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{student1}}",
+                "courses",
+                "{{courseFull}}"
+              ]
+            },
+            "description": "Seed-də Limited Seminar-ın capacity-si 1-dir. Bu sorğu yeganə yeri tutur."
+          },
+          "response": []
+        },
+        {
+          "name": "C3-5. Limited Seminar: 2-ci tələbə → 409 Course is full",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', function(){ pm.response.to.have.status(409); });",
+                  "pm.test('Mesaj', function(){ pm.expect(pm.response.json().message).to.include('Course is full'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{student2}}/courses/{{courseFull}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{student2}}",
+                "courses",
+                "{{courseFull}}"
+              ]
+            },
+            "description": "reserveSeat IllegalStateException atır, enroll tranzaksiyası rollback olur. student_course-da yeni sətir yoxdur."
+          },
+          "response": []
+        },
+        {
+          "name": "Təmizlik 1: student1 çıxar (open)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', function(){ pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{student1}}/courses/{{courseOpen}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{student1}}",
+                "courses",
+                "{{courseOpen}}"
+              ]
+            },
+            "description": "Testi təkrar işlətmək üçün."
+          },
+          "response": []
+        },
+        {
+          "name": "Təmizlik 2: student1 çıxar (Limited Seminar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', function(){ pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{student1}}/courses/{{courseFull}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{student1}}",
+                "courses",
+                "{{courseFull}}"
+              ]
+            },
+            "description": "Testi təkrar işlətmək üçün."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/test-demo"
+    },
+    {
+      "key": "courseOpen",
+      "value": "1"
+    },
+    {
+      "key": "courseFull",
+      "value": "5"
+    },
+    {
+      "key": "student1",
+      "value": "1"
+    },
+    {
+      "key": "student2",
+      "value": "2"
+    }
+  ]
+}

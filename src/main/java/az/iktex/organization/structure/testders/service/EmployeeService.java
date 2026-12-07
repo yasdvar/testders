@@ -2,14 +2,17 @@ package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.entity.Department;
 import az.iktex.organization.structure.testders.entity.Employee;
+import az.iktex.organization.structure.testders.enums.AuditStatus;
 import az.iktex.organization.structure.testders.mapper.EmployeeMapper;
 import az.iktex.organization.structure.testders.repository.DepartmentRepository;
 import az.iktex.organization.structure.testders.repository.EmployeeRepository;
 import az.iktex.organization.structure.testders.request.EmployeeRequest;
+import az.iktex.organization.structure.testders.request.TransferRequest;
 import az.iktex.organization.structure.testders.response.EmployeeResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -22,6 +25,8 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final EmployeeMapper employeeMapper;
+    private final SalaryService salaryService;
+    private final AuditLogService auditLogService;
 
     @Transactional
     public EmployeeResponse create(EmployeeRequest request) {
@@ -81,5 +86,22 @@ public class EmployeeService {
     private Department findDepartment(Long departmentId) {
         return departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new EntityNotFoundException("Department not found: " + departmentId));
+    }
+    @Transactional(propagation = Propagation.REQUIRED)
+    public EmployeeResponse transfer(Long id, TransferRequest request) {
+        try {
+            Employee employee=employeeRepository.findById(id).orElseThrow(()->new EntityNotFoundException("Isci tapilmadi"));
+            employee.setDepartment(findDepartment(request.departmentId()));
+            salaryService.raise(employee,request.raisePercent());
+            EmployeeResponse response=employeeMapper.toResponse(employee);
+            auditLogService.log("TRANSFER","Employee",employee.getId(),
+                    AuditStatus.SUCCESS,employee.getSurname()+" "+employee.getName()+" transferred to department "+request.departmentId()+
+                            " with raise of "+request.raisePercent()+"%"
+                    );
+            return response;
+        }catch (RuntimeException e){
+            auditLogService.log("TRANSFER","Employee",id,AuditStatus.FAILED,e.getMessage());
+            throw e;
+        }
     }
 }

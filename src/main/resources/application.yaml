@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: test-demo-api
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/testders
+    username: admin123
+    password: mydb
+
+  jpa:
+    show-sql: true
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # update YOX! Sxemi yalnız Liquibase dəyişir
+    properties:
+      hibernate:
+        format_sql: true
+        generate_statistics: true
+        cache:
+          use_second_level_cache: true
+          use_query_cache: true
+          region:
+            factory_class: jcache
+        javax:
+          cache:
+            provider: org.ehcache.jsr107.EhcacheCachingProvider
+            uri: classpath:ehcache.xml
+
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    contexts: dev
+
+server:
+  port: 8080
+  servlet:
+    context-path: /test-demo
+
+logging:
+  level:
+    org.hibernate.cache: debug
+    org.springframework.orm.jpa.JpaTransactionManager: debug
+    org.springframework.transaction: trace
+    logging.level.org.springframework.orm.jpa.JpaTransactionManager: DEBUG

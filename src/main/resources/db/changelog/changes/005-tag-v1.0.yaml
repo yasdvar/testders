@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-1
+      author: yasar-123
+      changes:
+        - tagDatabase:
+            tag: v1.0

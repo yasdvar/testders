@@ -75,6 +75,81 @@ DELETE /api/users/{id}/passport Passportu sil – user.setPassport(null) (orphan
 
 
 
+## Liquibase
+
+### Əmrlər
+- `update` – hələ icra olunmamış changeSet-ləri bazaya tətbiq edir. Tətbiq işə düşəndə Spring Boot bunu özü edir.
+- `rollback --tag=v1.0` – `v1.0` teqindən sonrakı changeSet-ləri geri qaytarır (`006`, `007`, `100`).
+- `status` – hələ tətbiq olunmamış changeSet-lərin siyahısını göstərir.
+
+### databasechangeloglock nə üçündür?
+Bu cədvəl Liquibase-in kilidini saxlayır. Liquibase `update`-ə başlamazdan əvvəl kilidi götürür, bitəndə buraxır. Beləcə iki tətbiq nüsxəsi eyni anda bazanı dəyişə bilmir və bir changeSet iki dəfə işləmir. Tətbiq yarımçıq dayanarsa kilid ilişib qala bilər və əl ilə açmaq lazım gəlir.
+
+### Niyə komanda ilə işləyəndə `ddl-auto: update` təhlükəlidir?
+`ddl-auto: update` bazanı entity-lərə baxaraq avtomatik dəyişir, amma bunun heç bir tarixçəsi yoxdur. Hər developerin bazası fərqli ola bilər, kimin nəyi dəyişdiyi bilinmir və dəyişikliyi geri qaytarmaq olmur. Hibernate sütunu silmir və adını da düzgün dəyişmir, əvəzinə yenisini əlavə edir. Constraint-lər, seed data və data miqrasiyası kimi şeylər isə nəzarətdən kənarda qalır. Production-da gözlənilməz dəyişikliklər də riskdir.
+
+Liquibase bu problemləri changeSet-lərlə həll edir. Dəyişikliklər faylda yazılır, git-də saxlanılır və hər mühitdə eyni ardıcıllıqla işləyir. `databasechangelog` cədvəli nəyin tətbiq olunduğunu göstərir. Checksum dəyişdirilmiş changeSet-i tutur, `rollback` ilə geri qayıtmaq olur. Bizdə `ddl-auto: validate` isə yalnız entity ilə bazanın uyğun olub-olmadığını yoxlayır, bazanı dəyişmir.
+
+
+## Hissə B – Second-Level Cache
+
+### First-level və second-level cache fərqi
+First-level cache `Session`/`EntityManager`-ə aiddir, həmişə aktivdir və söndürmək olmur. O yalnız bir tranzaksiya (session) daxilində işləyir və session bağlananda silinir. Second-level cache `SessionFactory` səviyyəsindədir, bütün session-lar və tranzaksiyalar üçün ortaqdır və ayrıca konfiqurasiya olunur (bizdə Ehcache). Onun ömrü TTL bitənə, əl ilə təmizlənənə və ya tətbiq dayanana qədərdir.
+
+### READ_ONLY, NONSTRICT_READ_WRITE, READ_WRITE fərqi
+- `READ_ONLY` heç vaxt dəyişməyən data üçündür. Ən sürətlidir, amma entity update olunsa xəta verir.
+- `NONSTRICT_READ_WRITE` kilid istifadə etmir. Entity dəyişəndən sonra (commit-dən sonra) cache-dəki yazı etibarsız sayılır. Çox qısa müddətdə köhnə data oxunma ehtimalı var.
+- `READ_WRITE` yazı zamanı "soft lock" qoyur, ona görə köhnə data oxunmasının qarşısını alır. Daha təhlükəsizdir, amma bir qədər yavaşdır.
+
+Book üçün `NONSTRICT_READ_WRITE` seçilə bilər, çünki kitab qiyməti nadir dəyişir, TTL-i qısadır (2 dəqiqə) və qısa müddətli köhnə datanın zərəri azdır. Bu strategiya soft lock-un əlavə xərcini də aradan qaldırır.
+
+### Query cache niyə tək başına işləmir?
+Query cache sorğunun nəticəsində entity-nin özünü yox, yalnız **id-ləri** saxlayır. Entity-ləri həmin id-lərlə second-level entity cache-dən oxuyur. Entity cache olmasa, hər id üçün bazaya ayrıca SELECT gedir (N+1 problemi), ona görə query cache fayda vermir, hətta əlavə yük yarada bilər. Həmçinin cədvələ yazı olanda update timestamps region-u sayəsində query cache nəticəsi etibarsız olur.
+
+## Hissə C – Transaction Propagation
+
+Bütün ssenarilər işçinin başqa departamentə köçürülməsi və maaş artımı axınında birlikdə işləyir. Propagation tətbiq olunan metodlar ayrı bean-lərdədir (`SalaryService`, `AuditLogService`, `EnrollmentService`), çünki eyni sinif daxilində `this.method()` çağırışı proxy-dən keçmir.
+
+### Endpoint-lər
+
+```
+POST /api/employees/{id}/transfer      body: { "departmentId": 2, "raisePercent": 15 }   (C1 + C2)
+POST /api/tx-demo/reserve-seat/{courseId}                                                 (C3, tranzaksiyasız çağırış)
+POST /api/students/{studentId}/courses/{courseId}                                         (C3, enroll daxilində reserveSeat)
+```
+
+### C1 – REQUIRED (ortaq tranzaksiya)
+
+`EmployeeService.transfer` (`@Transactional(propagation = REQUIRED)`) işçinin departamentini dəyişir və `SalaryService.raise(employee, percent)` çağırır (`REQUIRED`). `raise` yeni maaşı `BigDecimal` ilə hesablayır; maaş 10 000-dən çox olarsa `IllegalStateException` atır (409).
+
+Gözlənilən nəticə: hər iki metod eyni tranzaksiyada işləyir. `raise` exception atanda tranzaksiya rollback-only işarələnir (`Participating transaction failed - marking existing transaction as rollback-only`) və departament dəyişikliyi də geri qaytarılır.
+
+### C2 – REQUIRES_NEW (müstəqil audit)
+
+`AuditLogService.log` (`REQUIRES_NEW`) xarici tranzaksiyanı dayandırır (`Suspending current transaction`), ayrı connection-da özünün tranzaksiyasını açıb dərhal commit edir, sonra xarici tranzaksiya davam edir (`Resuming suspended transaction`). `transfer` uğurlu olanda SUCCESS, xəta olanda `catch`-də FAILED audit yazılır və exception yenidən atılır.
+
+Nəticə: əsas tranzaksiya rollback olsa da `audit_logs`-da FAILED sətri qalır. `log` müvəqqəti `REQUIRED` olanda isə audit əsas tranzaksiya ilə birlikdə geri qayıdır və FAILED sətri itir.
+
+### C3 – MANDATORY
+
+`EnrollmentService.reserveSeat` (`MANDATORY`) kursdakı tələbə sayını `capacity` ilə müqayisə edir və yer yoxdursa `IllegalStateException` ("Course is full") atır. Metod yalnız `StudentService.enroll` daxilindən, yəni mövcud tranzaksiyanın içindən çağırılır.
+
+`POST /api/tx-demo/reserve-seat/{courseId}` metodu tranzaksiyasız çağırır. Spring `IllegalTransactionStateException` ("No existing transaction found for transaction marked with propagation 'mandatory'") atır; `GlobalExceptionHandler` onu 500 əvəzinə 409 kimi qaytarır.
+
+### Self-invocation testi
+
+`raise` müvəqqəti `EmployeeService`-in içinə köçürülüb `REQUIRES_NEW` verildi. `transfer`-dən `this` üzərindən çağırıldığı üçün Spring proxy-si keçilmədi: logda `raise` üçün `Getting transaction` və `Creating new transaction` sətri yoxdur, `raise` `transfer`-in tranzaksiyasının içində qaldı. Test sonunda kod geri qaytarıldı.
+
+### Suallar
+
+**REQUIRES_NEW hansı halda connection pool-u tükəndirə bilər?**
+`REQUIRES_NEW` hər çağırışda xarici tranzaksiyanın connection-unu saxlayıb (suspend) yeni connection götürür. Yəni bir thread eyni anda iki connection tutur. Pool-un ölçüsü N olarsa və N thread eyni anda xarici tranzaksiyada `REQUIRES_NEW` metodunu çağırsa, hamısı birinci connection-u tutub ikinciyə gözləyir; pool boşalmır və deadlock yaranır (timeout-a qədər). Buna qarşı: pool-u böyütmək, `REQUIRES_NEW`-u çox çağırmamaq (məsələn, döngüdə), tranzaksiyaları qısa saxlamaq.
+
+**Checked exception atılanda Spring default olaraq rollback edirmi? rollbackFor nə vaxt lazımdır?**
+Xeyr. Spring default olaraq yalnız unchecked exception-larda (`RuntimeException`, `Error`) rollback edir; checked exception-da (məsələn, `IOException`, `Exception`) tranzaksiya commit olunur. Checked exception-da da rollback lazımdırsa, `@Transactional(rollbackFor = Exception.class)` (və ya konkret exception) yazılır.
+
+**C1-də daxili metod exception atıb, xarici metod onu catch edib udarsa nə baş verir?**
+Daxili metod (`REQUIRED`) eyni tranzaksiyaya qoşulub. O exception atanda tranzaksiya artıq rollback-only işarələnir. Xarici metod exception-u `catch` edib normal bitirsə də, `commit` zamanı Spring tranzaksiyanın rollback-only olduğunu görür, rollback edir və `UnexpectedRollbackException` ("Transaction silently rolled back because it has been marked as rollback-only") atır. Yəni exception-u udmaq tranzaksiyanı xilas etmir; ya ayrı tranzaksiya (`REQUIRES_NEW` və ya `NESTED`) lazımdır, ya da exception yenidən atılmalıdır.
 
 
 

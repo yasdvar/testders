@@ -1,0 +1,349 @@
+{
+  "info": {
+    "_postman_id": "6f1b210b-a606-4c52-a469-1f99cd117bdb",
+    "name": "school-api: Transactions (C1, C2)",
+    "description": "Hissə C: REQUIRED və REQUIRES_NEW yoxlaması. Hər addımdan sonra bazada baxın:\nSELECT id, action, entity_id, status, message, created_at FROM audit_logs ORDER BY id DESC;",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58737228",
+    "_collection_link": "https://go.postman.co/collection/58737228-6f1b210b-a606-4c52-a469-1f99cd117bdb?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "0. İşçi (əvvəl)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{empId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{empId}}"
+              ]
+            },
+            "description": "Başlanğıc vəziyyət: departament və maaşa baxın. empName/empSurname dəyişənlərini bu cavabdakı dəyərlərə uyğun qoyun."
+          },
+          "response": []
+        },
+        {
+          "name": "1. Maaşı 9000 et (hazırlıq)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{empName}}\",\n  \"surname\": \"{{empSurname}}\",\n  \"salary\": 9000,\n  \"departmentId\": \"{{deptA}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{empId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{empId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. C1 uğurlu transfer (deptB, +5%)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function(){ pm.response.to.have.status(200); });",
+                  "pm.test('Maaş 9450', function(){ pm.expect(Number(pm.response.json().salary)).to.eql(9450); });",
+                  "pm.test('Departament dəyişdi', function(){ pm.expect(String(pm.response.json().departmentId)).to.eql(pm.collectionVariables.get('deptB')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departmentId\": \"{{deptB}}\",\n  \"raisePercent\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{empId}}/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{empId}}",
+                "transfer"
+              ]
+            },
+            "description": "Gözlənilən: 200, departament deptB, maaş 9450. audit_logs-da SUCCESS sətri."
+          },
+          "response": []
+        },
+        {
+          "name": "3. C1+C2 limit keçir (deptA, +15%) → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', function(){ pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departmentId\": \"{{deptA}}\",\n  \"raisePercent\": 15\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{empId}}/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{empId}}",
+                "transfer"
+              ]
+            },
+            "description": "9450 * 1.15 = 10867.50 > 10000 → IllegalStateException → 409. Departament deptB-də QALMALIDIR (rollback). audit_logs-da FAILED sətri qalmalıdır (REQUIRES_NEW)."
+          },
+          "response": []
+        },
+        {
+          "name": "4. İşçi (rollback yoxlaması)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{empId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{empId}}"
+              ]
+            },
+            "description": "Transfer 409 ilə bitdi, amma departament və maaş dəyişməməlidir."
+          },
+          "response": []
+        },
+        {
+          "name": "5. Yanlış faiz (0) → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function(){ pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departmentId\": \"{{deptA}}\",\n  \"raisePercent\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{empId}}/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{empId}}",
+                "transfer"
+              ]
+            },
+            "description": "IllegalArgumentException → 400. FAILED audit yazılır."
+          },
+          "response": []
+        },
+        {
+          "name": "6. İşçi tapılmadı → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function(){ pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departmentId\": \"{{deptA}}\",\n  \"raisePercent\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/999999/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "999999",
+                "transfer"
+              ]
+            },
+            "description": "EntityNotFoundException → 404. FAILED audit yazılır (entity_id=999999)."
+          },
+          "response": []
+        },
+        {
+          "name": "7. Departament tapılmadı → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function(){ pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departmentId\": 999999,\n  \"raisePercent\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{empId}}/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{empId}}",
+                "transfer"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/test-demo"
+    },
+    {
+      "key": "empId",
+      "value": "1"
+    },
+    {
+      "key": "empName",
+      "value": "Aysel"
+    },
+    {
+      "key": "empSurname",
+      "value": "Mammadova"
+    },
+    {
+      "key": "deptA",
+      "value": "1"
+    },
+    {
+      "key": "deptB",
+      "value": "2"
+    }
+  ]
+}
