@@ -1,5 +1,6 @@
 package az.iktex.organization.structure.testders.enums;
 
+import az.iktex.organization.structure.testders.exception.BusinessException;
 import lombok.Getter;
 
 import java.util.Arrays;
@@ -15,7 +16,7 @@ public enum Gender {
     }
 
     public static Gender findByDbCode(Integer dbCode){
-         Gender gender= Arrays.stream(Gender.values()).filter(g -> g.dbCode.equals(dbCode)).findFirst().orElseThrow(()->new IllegalArgumentException("No such gender exists with id " + dbCode));
+         Gender gender= Arrays.stream(Gender.values()).filter(g -> g.dbCode.equals(dbCode)).findFirst().orElseThrow(()->new BusinessException(ErrorCode.INTERNAL_ERROR));
         return gender;
     }
 }

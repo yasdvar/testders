@@ -1,5 +1,7 @@
 package az.iktex.organization.structure.testders.controller;
 
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.InvalidRequestException;
 import az.iktex.organization.structure.testders.response.EmployeeResponse;
 import az.iktex.organization.structure.testders.response.SalaryReportResponse;
 import az.iktex.organization.structure.testders.service.IsolationDemoService;
@@ -28,7 +30,7 @@ public class IsolationDemoController {
             case REPEATABLE_READ -> isolationDemoService.salaryReportRepeatableRead(id, delayMs);
             case SERIALIZABLE -> isolationDemoService.salaryReportSerializable(id, delayMs);
             case READ_UNCOMMITTED -> isolationDemoService.salaryReportReadUncommitted(id, delayMs);
-            default -> throw new IllegalArgumentException("Unsupported isolation for this demo: " + isolation);
+            default -> throw new InvalidRequestException(ErrorCode.INVALID_PARAMETER_VALUE, "isolation", isolation);
         };
     }
 
@@ -39,13 +41,13 @@ public class IsolationDemoController {
                                   @RequestParam Isolation isolation,
                                   @RequestParam(defaultValue = "0") long delayMs) {
         if (amount.signum() <= 0) {
-            throw new IllegalArgumentException("amount must be positive");
+            throw new InvalidRequestException(ErrorCode.INVALID_PARAMETER_VALUE, "amount", amount);
         }
         validateDelay(delayMs);
         return switch (isolation) {
             case READ_COMMITTED -> isolationDemoService.raiseReadCommitted(id, amount, delayMs);
             case REPEATABLE_READ -> isolationDemoService.raiseRepeatableRead(id, amount, delayMs);
-            default -> throw new IllegalArgumentException("Unsupported isolation for this demo: " + isolation);
+            default -> throw new InvalidRequestException(ErrorCode.INVALID_PARAMETER_VALUE, "isolation", isolation);
         };
     }
 
@@ -59,13 +61,13 @@ public class IsolationDemoController {
         return switch (isolation) {
             case REPEATABLE_READ -> isolationDemoService.enrollRepeatableRead(courseId, studentId, delayMs);
             case SERIALIZABLE -> isolationDemoService.enrollSerializable(courseId, studentId, delayMs);
-            default -> throw new IllegalArgumentException("Unsupported isolation for this demo: " + isolation);
+            default -> throw new InvalidRequestException(ErrorCode.INVALID_PARAMETER_VALUE, "isolation", isolation);
         };
     }
 
     private void validateDelay(long delayMs) {
         if (delayMs < 0 || delayMs > 60_000) {
-            throw new IllegalArgumentException("delayMs must be between 0 and 60000");
+            throw new InvalidRequestException(ErrorCode.INVALID_PARAMETER_VALUE, "delayMs", delayMs);
         }
     }
 }

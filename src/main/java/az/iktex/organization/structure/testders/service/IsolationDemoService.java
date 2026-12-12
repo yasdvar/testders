@@ -3,6 +3,9 @@ package az.iktex.organization.structure.testders.service;
 import az.iktex.organization.structure.testders.entity.Course;
 import az.iktex.organization.structure.testders.entity.Employee;
 import az.iktex.organization.structure.testders.entity.Student;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.BusinessException;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.mapper.EmployeeMapper;
 import az.iktex.organization.structure.testders.repository.CourseRepository;
 import az.iktex.organization.structure.testders.repository.EmployeeRepository;
@@ -76,7 +79,7 @@ public class IsolationDemoService {
     private EmployeeResponse doRaise(Long employeeId, BigDecimal amount, long delayMs) {
         // 1) Oxuyuruq. REPEATABLE_READ-də snapshot məhz bu SELECT-də götürülür.
         Employee employee = employeeRepository.findById(employeeId)
-                .orElseThrow(() -> new EntityNotFoundException("Employee not found: " + employeeId));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, employeeId));
 
         sleep(delayMs); // bu müddətdə ikinci sorğu da eyni köhnə maaşı oxuyur
 
@@ -101,9 +104,9 @@ public class IsolationDemoService {
 
     private Map<String, Object> doEnroll(Long courseId, Long studentId, long delayMs, Isolation isolation) {
         Course course = courseRepository.findById(courseId)
-                .orElseThrow(() -> new EntityNotFoundException("Course not found: " + courseId));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.COURSE_NOT_FOUND, courseId));
         Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new EntityNotFoundException("Student not found: " + studentId));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, studentId));
 
         // sayı yoxlayırıq (capacity = 1). İki tranzaksiya da burada 0 görür
         long count = studentRepository.countByCoursesId(courseId);
@@ -111,7 +114,7 @@ public class IsolationDemoService {
         sleep(delayMs); // bu müddətdə ikinci tələbə də eyni yoxlamadan keçir
 
         if (count >= course.getCapacity()) {
-            throw new IllegalStateException("Course is full");
+            throw new BusinessException(ErrorCode.COURSE_FULL);
         }
 
         // İki tranzaksiya FƏRQLİ student_course sətri yazır, eyni sətrə toxunmurlar.
@@ -134,7 +137,7 @@ public class IsolationDemoService {
             Thread.sleep(delayMs);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Sleep interrupted", e);
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR);
         }
     }
 }
