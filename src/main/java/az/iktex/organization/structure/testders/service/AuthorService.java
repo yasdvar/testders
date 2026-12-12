@@ -1,6 +1,9 @@
 package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.entity.Author;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.AlreadyExistsException;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.mapper.AuthorMapper;
 import az.iktex.organization.structure.testders.mapper.BookMapper;
 import az.iktex.organization.structure.testders.repository.AuthorRepository;
@@ -27,7 +30,7 @@ public class AuthorService {
     @Transactional
     public AuthorResponse create(AuthorRequest request) {
         if (authorRepository.existsByNameAndSurname(request.name(), request.surname())) {
-            throw new IllegalStateException("Author with the same name and surname already exists");
+            throw new AlreadyExistsException(ErrorCode.AUTHOR_ALREADY_EXISTS);
         }
         Author saved = authorRepository.save(authorMapper.toEntity(request));
         return authorMapper.toResponse(saved);
@@ -58,7 +61,7 @@ public class AuthorService {
     public AuthorResponse update(Long id, AuthorRequest request) {
         Author author = findAuthor(id);
         if (authorRepository.existsByNameAndSurnameAndIdNot(request.name(), request.surname(), id)) {
-            throw new IllegalStateException("Author with the same name and surname already exists");
+            throw new AlreadyExistsException(ErrorCode.AUTHOR_ALREADY_EXISTS);
         }
         authorMapper.updateEntity(request, author); // save() yoxdur: dirty checking
         return authorMapper.toResponse(author);
@@ -73,6 +76,6 @@ public class AuthorService {
 
     private Author findAuthor(Long id) {
         return authorRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Author not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.AUTHOR_NOT_FOUND, id));
     }
 }

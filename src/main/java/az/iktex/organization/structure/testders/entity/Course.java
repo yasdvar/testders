@@ -43,5 +43,5 @@ public class Course {
     private Set<Student> students=new HashSet<>();
 
     @Column(name="capacity",nullable = false)
-    private Integer capacity;
+    private Integer capacity=30;
 }

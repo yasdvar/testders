@@ -2,7 +2,11 @@ package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.entity.Passport;
 import az.iktex.organization.structure.testders.entity.User;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
 import az.iktex.organization.structure.testders.enums.Gender;
+import az.iktex.organization.structure.testders.exception.AlreadyExistsException;
+import az.iktex.organization.structure.testders.exception.BusinessException;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.mapper.PassportMapper;
 import az.iktex.organization.structure.testders.mapper.UserMapper;
 import az.iktex.organization.structure.testders.repository.PassportRepository;
@@ -32,7 +36,7 @@ public class UserService {
     @Transactional
     public UserResponse create(UserRequest  userRequest) {
         if (userRepository.existsByEmail(userRequest.email()))
-            throw  new IllegalStateException("Email already exists");
+            throw  new AlreadyExistsException(ErrorCode.USER_ALREADY_EXISTS);
         User user = userMapper.toEntity(userRequest);
         User saved=userRepository.save(user);
         return userMapper.toResponse(saved);
@@ -41,14 +45,14 @@ public class UserService {
 
 
     public UserResponse getById(Long id) {
-        User user=userRepository.findByIdWithPassport(id).orElseThrow(()->new EntityNotFoundException("User not found"));
+        User user=userRepository.findByIdWithPassport(id).orElseThrow(()->new NotFoundException(ErrorCode.USER_NOT_FOUND,id));
 
         return userMapper.toResponse(user);
 
     }
 
     public  UserResponse getByEmail(String email) {
-        User user=userRepository.findByEmail(email).orElseThrow(()->new EntityNotFoundException("User not found"));
+        User user=userRepository.findByEmail(email).orElseThrow(()->new NotFoundException(ErrorCode.USER_NOT_FOUND,email));
         return userMapper.toResponse(user);
     }
 
@@ -69,9 +73,9 @@ public class UserService {
     @Transactional
     public UserResponse update(Long id,UserRequest userRequest){
 
-        User user=userRepository.findById(id).orElseThrow(()->new EntityNotFoundException("User not found"));
+        User user=userRepository.findById(id).orElseThrow(()->new NotFoundException(ErrorCode.STUDENT_NOT_FOUND,id));
         if (userRepository.existsByEmailAndIdNot(userRequest.email(),id)){
-            throw  new IllegalStateException("Email already exists");}
+            throw  new AlreadyExistsException(ErrorCode.USER_EMAIL_USED);}
         userMapper.updateEntity(userRequest,user);
         return userMapper.toResponse(user);
 
@@ -80,7 +84,7 @@ public class UserService {
     }
     @Transactional
     public void delete(Long id){
-        User user=userRepository.findById(id).orElseThrow(()->new EntityNotFoundException("User not found"));
+        User user=userRepository.findById(id).orElseThrow(()->new NotFoundException(ErrorCode.STUDENT_NOT_FOUND,id));
         userRepository.delete(user);
 
     }
@@ -88,11 +92,11 @@ public class UserService {
 
     @Transactional
     public PassportResponse addPassport(Long userId, PassportRequest  passportRequest){
-        User user=userRepository.findById(userId).orElseThrow(()->new EntityNotFoundException("User not found"));
+        User user=userRepository.findById(userId).orElseThrow(()->new NotFoundException(ErrorCode.STUDENT_NOT_FOUND,userId));
         if(passportRepository.existsByUserId(userId)){
-            throw  new IllegalStateException("User already has a passport");}
+            throw  new AlreadyExistsException(ErrorCode.USER_PASSPORT_EXISTS);}
         if(passportRepository.existsBySerialNumber(passportRequest.serialNumber())){
-            throw  new IllegalStateException("Passport serial number already exists");}
+            throw  new AlreadyExistsException(ErrorCode.PASSPORT_SERIAL_EXISTS);}
 
 
         Passport passport=passportMapper.toEntity(passportRequest);
@@ -104,16 +108,16 @@ public class UserService {
     public PassportResponse getPassport(Long userId){
 
         if(!userRepository.existsById(userId)){
-            throw  new EntityNotFoundException("User not found");
+            throw  new NotFoundException(ErrorCode.STUDENT_NOT_FOUND,userId);
         }
-        Passport passport=passportRepository.findByUserId(userId).orElseThrow(()->new EntityNotFoundException("Passport not found for user:"+userId));
+        Passport passport=passportRepository.findByUserId(userId).orElseThrow(()->new NotFoundException(ErrorCode.PASSPORT_NOT_FOUND,userId));
         return passportMapper.toResponse(passport);
     }
     @Transactional
     public void deletePassport(Long userId){
-        User user=userRepository.findById(userId).orElseThrow(()->new EntityNotFoundException("User not found"));
+        User user=userRepository.findById(userId).orElseThrow(()->new NotFoundException(ErrorCode.STUDENT_NOT_FOUND,userId));
         if(user.getPassport()==null){
-            throw  new EntityNotFoundException("Passport not found");
+            throw  new NotFoundException(ErrorCode.PASSPORT_NOT_FOUND,userId);
         }
         user.setPassport(null);
 
