@@ -4,6 +4,7 @@ import az.iktex.organization.structure.testders.request.EmployeeRequest;
 import az.iktex.organization.structure.testders.request.TransferRequest;
 import az.iktex.organization.structure.testders.response.EmployeeResponse;
 import az.iktex.organization.structure.testders.service.EmployeeService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +20,7 @@ public class EmployeeController {
     private final EmployeeService employeeService;
 
     @PostMapping
-    public ResponseEntity<EmployeeResponse> create(@RequestBody EmployeeRequest request) {
+    public ResponseEntity<EmployeeResponse> create(@RequestBody @Valid EmployeeRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(employeeService.create(request));
     }
 
@@ -45,7 +46,7 @@ public class EmployeeController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<EmployeeResponse> update(@PathVariable Long id, @RequestBody EmployeeRequest request) {
+    public ResponseEntity<EmployeeResponse> update(@PathVariable Long id, @RequestBody @Valid EmployeeRequest request) {
         return ResponseEntity.ok(employeeService.update(id, request));
     }
 
@@ -56,7 +57,7 @@ public class EmployeeController {
     }
     @PostMapping("/{id}/transfer")
     public ResponseEntity<EmployeeResponse> transfer(@PathVariable Long id,
-                                                     @RequestBody TransferRequest request){
+                                                     @RequestBody @Valid TransferRequest request){
         return ResponseEntity.ok(employeeService.transfer(id,request));
 
     }

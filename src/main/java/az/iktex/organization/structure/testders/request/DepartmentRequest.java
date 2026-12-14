@@ -1,4 +1,17 @@
 package az.iktex.organization.structure.testders.request;
 
-public record DepartmentRequest(String name,String  location,String phone) {
+import az.iktex.organization.structure.testders.enums.ValidationMessage;
+import az.iktex.organization.structure.testders.validation.AzPhoneNumber;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record DepartmentRequest(
+        @NotBlank(message = ValidationMessage.Keys.REQUIRED)
+        @Size(max = 50, message = ValidationMessage.Keys.SIZE_MAX)
+        String name,
+        @Size(max = 100, message = ValidationMessage.Keys.SIZE_MAX)
+        String  location,
+        @Size(max = 20, message = ValidationMessage.Keys.SIZE_MAX)
+        @AzPhoneNumber
+        String phone) {
 }

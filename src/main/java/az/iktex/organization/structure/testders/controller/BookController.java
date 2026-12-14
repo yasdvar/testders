@@ -3,6 +3,7 @@ package az.iktex.organization.structure.testders.controller;
 import az.iktex.organization.structure.testders.request.BookRequest;
 import az.iktex.organization.structure.testders.response.BookResponse;
 import az.iktex.organization.structure.testders.service.BookService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +19,7 @@ public class BookController {
     private final BookService bookService;
 
     @PostMapping
-    public ResponseEntity<BookResponse> create(@RequestBody BookRequest request) {
+    public ResponseEntity<BookResponse> create(@RequestBody @Valid BookRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(bookService.create(request));
     }
 
@@ -38,7 +39,7 @@ public class BookController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<BookResponse> update(@PathVariable Long id, @RequestBody BookRequest request) {
+    public ResponseEntity<BookResponse> update(@PathVariable Long id, @RequestBody @Valid BookRequest request) {
         return ResponseEntity.ok(bookService.update(id, request));
     }
 

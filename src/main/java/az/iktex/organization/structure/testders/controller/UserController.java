@@ -6,6 +6,7 @@ import az.iktex.organization.structure.testders.request.UserRequest;
 import az.iktex.organization.structure.testders.response.PassportResponse;
 import az.iktex.organization.structure.testders.response.UserResponse;
 import az.iktex.organization.structure.testders.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +23,7 @@ public class UserController {
 
 
     @PostMapping
-    public ResponseEntity<UserResponse> createUser(@RequestBody UserRequest userRequest) {
+    public ResponseEntity<UserResponse> createUser(@RequestBody @Valid UserRequest userRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.create(userRequest));
 
     }
@@ -47,7 +48,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.OK).body(userService.getWithoutPassport());
     }
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponse> updateUser(@PathVariable Long id,@RequestBody UserRequest userRequest){
+    public ResponseEntity<UserResponse> updateUser(@PathVariable Long id,@RequestBody @Valid UserRequest userRequest){
         return ResponseEntity.status(HttpStatus.OK).body(userService.update(id, userRequest));
     }
 
@@ -59,7 +60,7 @@ public class UserController {
     }
 
     @PostMapping("/{id}/passport")
-    public ResponseEntity<PassportResponse>  addPassport(@PathVariable Long id, @RequestBody PassportRequest passportRequest){
+    public ResponseEntity<PassportResponse>  addPassport(@PathVariable Long id, @RequestBody @Valid PassportRequest passportRequest){
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.addPassport(id,passportRequest));
     }
 
