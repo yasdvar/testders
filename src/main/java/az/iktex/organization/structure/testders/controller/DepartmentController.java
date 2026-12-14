@@ -3,6 +3,7 @@ package az.iktex.organization.structure.testders.controller;
 import az.iktex.organization.structure.testders.request.DepartmentRequest;
 import az.iktex.organization.structure.testders.response.DepartmentResponse;
 import az.iktex.organization.structure.testders.service.DepartmentService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,7 @@ public class DepartmentController {
     private final DepartmentService departmentService;
 
     @PostMapping
-    public ResponseEntity<DepartmentResponse> create(@RequestBody DepartmentRequest request) {
+    public ResponseEntity<DepartmentResponse> create(@RequestBody  @Valid DepartmentRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(departmentService.create(request));
     }
 
@@ -37,7 +38,7 @@ public class DepartmentController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<DepartmentResponse> update(@PathVariable Long id, @RequestBody DepartmentRequest request) {
+    public ResponseEntity<DepartmentResponse> update(@PathVariable Long id, @RequestBody @Valid DepartmentRequest request) {
         return ResponseEntity.ok(departmentService.update(id, request));
     }
 
