@@ -48,6 +48,7 @@ logging:
     org.hibernate.cache: debug
     org.springframework.orm.jpa.JpaTransactionManager: debug
     org.springframework.transaction: trace
+    az.iktex.organization.structure.testders.logging.LoggingAspect: debug
 
 
 
