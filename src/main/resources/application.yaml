@@ -40,6 +40,10 @@ server:
     context-path: /test-demo
 
 logging:
+  pattern:
+    level: "%5p [%X{traceId:-}]"
+  file:
+    name: logs/app.log
   level:
     org.hibernate.cache: debug
     org.springframework.orm.jpa.JpaTransactionManager: debug
