@@ -1,6 +1,7 @@
 package az.iktex.organization.structure.testders.controller;
 
 
+import io.swagger.v3.oas.annotations.Hidden;
 import az.iktex.organization.structure.testders.response.CacheStatsResponse;
 import az.iktex.organization.structure.testders.response.RegionStats;
 import jakarta.persistence.Cache;
@@ -17,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RequestMapping("/api/cache")
+@Hidden
 @RestController
 public class CacheController {
     private EntityManagerFactory emf;
@@ -69,5 +71,5 @@ public class CacheController {
 
 
 
-    }
+}
 

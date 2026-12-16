@@ -34,6 +34,7 @@ spring:
     basename: i18n/messages
     encoding: UTF-8
     fallback-to-system-locale: false
+
 server:
   port: 8080
   servlet:
@@ -50,5 +51,11 @@ logging:
     org.springframework.transaction: trace
     az.iktex.organization.structure.testders.logging.LoggingAspect: debug
 
-
-
+springdoc:
+  override-with-generic-response: false
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    try-it-out-enabled: true

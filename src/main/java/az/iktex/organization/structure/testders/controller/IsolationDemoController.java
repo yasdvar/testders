@@ -1,5 +1,6 @@
 package az.iktex.organization.structure.testders.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import az.iktex.organization.structure.testders.enums.ErrorCode;
 import az.iktex.organization.structure.testders.exception.InvalidRequestException;
 import az.iktex.organization.structure.testders.response.EmployeeResponse;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.util.Map;
 
+@Hidden
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/isolation")
