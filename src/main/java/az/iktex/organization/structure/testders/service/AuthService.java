@@ -171,12 +171,12 @@ public class AuthService {
 
         Optional<TokenBlacklist> blacklisted = tokenBlacklistService.findBlacklistEntry(jti);
         if (blacklisted.isPresent()) {
-            handleRevokedRefresh(blacklisted.get().getAccountId(), blacklisted.get().getReason());
+            throw revokedRefreshException(blacklisted.get().getAccountId(), blacklisted.get().getReason());
         }
 
         Optional<AuthToken> stored = authTokenRepository.findByJti(jti);
         if (stored.isPresent() && stored.get().isRevoked()) {
-            handleRevokedRefresh(stored.get().getAccount().getId(), stored.get().getRevokeReason());
+            throw revokedRefreshException(stored.get().getAccount().getId(), stored.get().getRevokeReason());
         }
 
         Account account = accountRepository.findByUsername(username)
@@ -192,12 +192,12 @@ public class AuthService {
     // Reuse detection zamanı UnauthorizedException (RuntimeException) atılır.
     // Xarici @Transactional rollback etsin deyə ləğvetməni REQUIRES_NEW ilə ayrı tranzaksiyada edirik
     // ki, hesabın bütün tokenlərinin ləğvi bazada mütləq commit olunsun.
-    private void handleRevokedRefresh(Long accountId, RevokeReason reason) {
+    private UnauthorizedException revokedRefreshException(Long accountId, RevokeReason reason) {
         if (reason == RevokeReason.REFRESH_ROTATION) {
             tokenBlacklistService.revokeAllInNewTransaction(accountId, RevokeReason.REFRESH_REUSE_DETECTED);
-            throw new UnauthorizedException(ErrorCode.AUTH_REFRESH_REUSED);
+            return new UnauthorizedException(ErrorCode.AUTH_REFRESH_REUSED);
         }
-        throw new UnauthorizedException(ErrorCode.AUTH_TOKEN_REVOKED);
+        return new UnauthorizedException(ErrorCode.AUTH_TOKEN_REVOKED);
     }
 
     @Transactional
