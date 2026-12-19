@@ -34,6 +34,13 @@ public class Account {
     @Column(name = "enabled",nullable = false)
     private boolean enabled=true;
 
+    // Bonus (+5): ardıcıl uğursuz login sayğacı və bloklanma vaxtı
+    @Column(name = "failed_login_attempts", nullable = false)
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
     @Column(name = "username",nullable = false,length = 50)
     private String username;
 
@@ -49,5 +56,8 @@ public class Account {
     @CreationTimestamp
     private Instant createdAt;
 
+    public boolean isLocked(Instant now) {
+        return lockedUntil != null && lockedUntil.isAfter(now);
+    }
 
 }

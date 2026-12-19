@@ -1,0 +1,36 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-1-add-failed-login-attempts
+      author: yasar-123
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: accounts
+                columnName: failed_login_attempts
+      changes:
+        - addColumn:
+            tableName: accounts
+            columns:
+              - column:
+                  name: failed_login_attempts
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: 010-2-add-locked-until
+      author: yasar-123
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: accounts
+                columnName: locked_until
+      changes:
+        - addColumn:
+            tableName: accounts
+            columns:
+              - column:
+                  name: locked_until
+                  type: timestamp with time zone
