@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -54,6 +55,29 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_URLS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // User / Passport (şəxsi məlumat)
+                        .requestMatchers(HttpMethod.GET, "/api/users/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/users/**").hasRole("ADMIN")
+                        // Departments / Employees
+                        .requestMatchers(HttpMethod.GET, "/api/departments/**", "/api/employees/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/departments/**", "/api/employees/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/departments/**", "/api/employees/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/departments/**", "/api/employees/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/departments/**", "/api/employees/**").hasRole("ADMIN")
+                        // Students / Courses / Authors / Books
+                        .requestMatchers(HttpMethod.GET, "/api/students/**", "/api/courses/**",
+                                "/api/authors/**", "/api/books/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/students/**", "/api/courses/**",
+                                "/api/authors/**", "/api/books/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.PUT, "/api/students/**", "/api/courses/**",
+                                "/api/authors/**", "/api/books/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/students/**", "/api/courses/**",
+                                "/api/authors/**", "/api/books/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/students/**", "/api/courses/**",
+                                "/api/authors/**", "/api/books/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
