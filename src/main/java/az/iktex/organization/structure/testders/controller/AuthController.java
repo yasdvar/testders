@@ -10,6 +10,7 @@ import az.iktex.organization.structure.testders.response.SessionResponse;
 import az.iktex.organization.structure.testders.security.AuthPrincipal;
 import az.iktex.organization.structure.testders.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,7 @@ public class AuthController {
 
     @Operation(summary = "Yeni hesab qeydiyyatı",
             description = "Həmişə USER rolu ilə yaradır. 400 (ERR-1000) validasiya; 409 (ERR-2711/2712) username/email artıq mövcuddur")
+    @SecurityRequirements()
     @PostMapping("/register")
     public ResponseEntity<AccountResponse> register(@RequestBody @Valid RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
@@ -44,6 +46,7 @@ public class AuthController {
 
     @Operation(summary = "Sistemə giriş (login)",
             description = "401 (ERR-2701) yanlış login/şifrə; 403 (ERR-2708) deaktiv hesab; 423 (ERR-2709) hesab bloklanıb")
+    @SecurityRequirements()
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody @Valid LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
@@ -51,6 +54,7 @@ public class AuthController {
 
     @Operation(summary = "Token yeniləmə (refresh + rotation)",
             description = "401 (ERR-2702/2703/2704/2705/2706) token xətası və ya reuse detection")
+    @SecurityRequirements()
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(@RequestBody @Valid RefreshRequest request) {
         return ResponseEntity.ok(authService.refresh(request));

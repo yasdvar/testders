@@ -12,6 +12,8 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,14 +24,22 @@ import java.util.Map;
 @Configuration
 public class OpenApiConfig {
 
+    private static final String BEARER_AUTH = "bearerAuth";
+
     @Bean
     public OpenAPI schoolOpenApi() {
         return new OpenAPI()
                 .info(new Info()
                         .title("School API")
                         .version("1.0.0")
-                        .description("Tələbə, kurs, şöbə, işçi, müəllif, kitab və istifadəçi API-si\n\n"
-                                + errorCodeTable()));
+                        .description("Tələbə, kurs, şöbə, işçi, müəllif, kitab, istifadəçi və təhlükəsizlik API-si\n\n"
+                                + errorCodeTable()))
+                .components(new Components().addSecuritySchemes(BEARER_AUTH,
+                        new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
     }
 
     @Bean
@@ -53,6 +63,14 @@ public class OpenApiConfig {
                                 .addApiResponse("404", errorResponse("Tapılmadı"))
                                 .addApiResponse("409", errorResponse("Konflikt"))
                                 .addApiResponse("500", errorResponse("Daxili server xətası"));
+
+                        // Yalnız açıq (@SecurityRequirements() ilə işarələnən) olmayan endpoint-lərə 401/403 əlavə olunur
+                        boolean isPublic = operation.getSecurity() != null && operation.getSecurity().isEmpty();
+                        if (!isPublic) {
+                            operation.getResponses()
+                                    .addApiResponse("401", errorResponse("Autentifikasiya tələb olunur"))
+                                    .addApiResponse("403", errorResponse("İcazə yoxdur"));
+                        }
                     }));
         };
     }
