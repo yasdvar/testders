@@ -34,6 +34,7 @@ spring:
     basename: i18n/messages
     encoding: UTF-8
     fallback-to-system-locale: false
+
 server:
   port: 8080
   servlet:
@@ -48,6 +49,8 @@ logging:
     org.hibernate.cache: debug
     org.springframework.orm.jpa.JpaTransactionManager: debug
     org.springframework.transaction: trace
+    az.iktex.organization.structure.testders.logging.LoggingAspect: debug
+
 springdoc:
   override-with-generic-response: false
   api-docs:
@@ -56,6 +59,7 @@ springdoc:
     path: /swagger-ui.html
     operations-sorter: method
     try-it-out-enabled: true
+
 app:
   jwt:
     secret: ${JWT_SECRET} # Base64, en az 256 bit (32 bayt)
