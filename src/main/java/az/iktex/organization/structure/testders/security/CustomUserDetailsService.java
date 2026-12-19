@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -28,6 +29,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .password(account.getPassword())
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())))
                 .disabled(!account.isEnabled())
+                .accountLocked(account.isLocked(Instant.now()))
                 .build();
     }
 }
