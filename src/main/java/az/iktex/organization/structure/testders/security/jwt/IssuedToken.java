@@ -11,4 +11,9 @@ public record IssuedToken(
         Instant issuedAt,
         Instant expiresAt
 ) {
+    @Override
+    public String toString() {
+        return "IssuedToken[value=***, jti=" + jti + ", type=" + type
+                + ", issuedAt=" + issuedAt + ", expiresAt=" + expiresAt + "]";
+    }
 }

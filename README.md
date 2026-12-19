@@ -184,3 +184,68 @@ ANSI standartında REPEATABLE_READ yalnız mövcud sətirlərin dəyişməsinin 
 @Version (Optimistic Lock): Entity-yə versiya sütunu əlavə olunur. Update zamanı versiya uyğun gəlmədikdə OptimisticLockException atılır. Bazada sətri kilidləmədiyi üçün oxuma çox olan yerlərdə sürətlidir, amma eyni sətrə paralel yazmalar çox olanda xəta verir və retry tələb edir.
 
 PESSIMISTIC_WRITE (SELECT ... FOR UPDATE): Sətir oxunan kimi bazada kilidlənir, birinci tranzaksiya bitənə qədər ikincisi gözləyir. Məlumat itkisinin qarşısını gözlətməklə alır və retry lazım olmur, amma sorğular növbəyə düşdüyü üçün performansı azaldır və deadlock riski yaradır.
+
+---
+
+## Spring Security, JWT və DB Blacklist (Tapşırıq 24)
+
+### Mühit dəyişənləri (`JWT_SECRET` və `ADMIN_PASSWORD`)
+
+Real sirr dəyərləri kodda və git-də **saxlanılmır**. Tətbiqi işə salmazdan əvvəl mühit dəyişənlərini təyin edin (`.env` faylı `.gitignore`-dadır).
+
+`JWT_SECRET` yaratmaq (ən azı 256 bit / 32 bayt Base64):
+```bash
+openssl rand -base64 32
+```
+
+PowerShell nümunəsi:
+```powershell
+$env:JWT_SECRET = "<base64-secret-buraya>"
+$env:ADMIN_PASSWORD = "<guclu-admin-sifresi>"
+.\gradlew.bat bootRun
+```
+
+Bash nümunəsi:
+```bash
+export JWT_SECRET="<base64-secret-buraya>"
+export ADMIN_PASSWORD="<guclu-admin-sifresi>"
+./gradlew bootRun
+```
+
+### Auth və Admin endpoint-ləri
+
+| Metod | URL | İcazə | Təsvir |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Açıq | Qeydiyyat (həmişə `USER` rolu, 201) |
+| `POST` | `/api/auth/login` | Açıq | `{login, password}` → access (15 dəq) + refresh (7 gün) |
+| `POST` | `/api/auth/refresh` | Açıq | Rotation + reuse detection (`ERR-2706`) |
+| `POST` | `/api/auth/logout` | Token | Cari sessiyanı ləğv et (204) |
+| `POST` | `/api/auth/logout-all` | Token | Bütün sessiyaları ləğv et (204) |
+| `GET` | `/api/auth/me` | Token | Cari hesab məlumatı |
+| `GET` | `/api/auth/sessions` | Token | Aktiv sessiyalar (`current` sahəsi ilə) |
+| `DELETE` | `/api/auth/sessions/{sessionId}` | Token | Seçilmiş sessiyanı ləğv et (204) |
+| `PUT` | `/api/auth/password` | Token | Şifrə dəyiş + bütün tokenləri ləğv et (204) |
+| `GET` | `/api/admin/accounts?role=...` | `ADMIN` | Hesab siyahısı (rol filteri optional) |
+| `PATCH` | `/api/admin/accounts/{id}/role` | `ADMIN` | Rol dəyiş + tokenləri ləğv et |
+| `PATCH` | `/api/admin/accounts/{id}/disable` | `ADMIN` | Hesabı deaktiv et + tokenləri ləğv et |
+| `PATCH` | `/api/admin/accounts/{id}/enable` | `ADMIN` | Hesabı aktiv et |
+| `POST` | `/api/admin/accounts/{id}/revoke-tokens` | `ADMIN` | Hesabın bütün tokenlərini ləğv et (204) |
+
+### Bonus (+5) — Caffeine Cache ilə Blacklist Yoxlaması
+
+`TokenBlacklistService.isBlacklisted(jti)` nəticəsi 1 dəqiqəlik TTL ilə Caffeine cache-də saxlanılır. Token ləğv edilən kimi `blacklistCache.put(jti, Boolean.TRUE)` çağırılır ki, logout eyni nüsxədə **dərhal** təsir etsin.
+
+**Niyə "olmayan" (`false`) nəticəni uzun müddət cache-ləmək təhlükəlidir?**
+- Əgər bir `jti`-nin blacklist-də olmadığı (`false`) nəticəsi uzun TTL ilə saxlanarsa, istifadəçi logout etdikdə, şifrəsini dəyişdikdə və ya admin hesabı deaktiv etdikdə digər tətbiq nüsxələrində (və ya cache-in yenilənmədiyi halda) köhnə token TTL bitənə qədər işləməyə davam edər.
+- Bu, stateful JWT-nin əsas təhlükəsizlik zəmanətini ("ləğv olunan token dərhal etibarsız olmalıdır") pozur.
+- Ona görə TTL qısa saxlanılır (1 dəqiqə) və ləğvetmə anında cache-ə dərhal `TRUE` yazılır.
+
+### Bonus (+5) — Uğursuz Login Bloklanması
+
+Ardıcıl **5 uğursuz login** cəhdindən sonra hesab **15 dəqiqəlik** bloklanır (`accounts.failed_login_attempts`, `accounts.locked_until`). Bloklanmış hesabla giriş cəhdi **423 `ERR-2709`** (`AUTH_ACCOUNT_LOCKED`) qaytarır. Uğurlu login sayğacı və bloklanma vaxtını sıfırlayır.
+
+### Təhlükəsiz Loglama və Swagger
+
+- Swagger UI-da (`bearerAuth`) **Authorize** düyməsi aktivdir; `register`, `login` və `refresh` endpoint-ləri `@SecurityRequirements()` ilə açıq göstərilir.
+- `LoggingAspect` `password`, `oldPassword`, `newPassword`, `refreshToken`, `accessToken`, `secret`, `token`, `pin`, `authorization`, `jwt` parametr adlarını və `eyJ` / `Bearer ` ilə başlayan dəyərləri `***` ilə gizlədir.
+- Şifrə və token saxlayan bütün DTO/record-larda (`RegisterRequest`, `LoginRequest`, `RefreshRequest`, `ChangePasswordRequest`, `AuthResponse`, `IssuedToken`) `toString()` override olunub.
