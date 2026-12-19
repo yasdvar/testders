@@ -17,7 +17,10 @@ public enum ValidationMessage {
     POSITIVE(Keys.POSITIVE),
     MIN(Keys.MIN),
     MAX(Keys.MAX),
-    AZ_PHONE_NUMBER(Keys.AZ_PHONE_NUMBER);
+    AZ_PHONE_NUMBER(Keys.AZ_PHONE_NUMBER),
+    SIZE_RANGE(Keys.SIZE_RANGE),
+    USERNAME_PATTERN(Keys.USERNAME_PATTERN),
+    PASSWORD_STRONG(Keys.PASSWORD_STRONG);
     // ... MIN, MAX, POSITIVE, NOT_NEGATIVE, DIGITS, PAST_OR_PRESENT, SERIAL_NUMBER_PATTERN
 
 
@@ -37,6 +40,9 @@ public enum ValidationMessage {
         public static final String MIN = "{validation.min}";
         public static final String MAX = "{validation.max}";
         public static final String AZ_PHONE_NUMBER = "{validation.azPhoneNumber}";
+        public static final String SIZE_RANGE = "{validation.size.range}";
+        public static final String USERNAME_PATTERN = "{validation.username.pattern}";
+        public static final String PASSWORD_STRONG = "{validation.password.strong}";
     private Keys(){}
     }
 
