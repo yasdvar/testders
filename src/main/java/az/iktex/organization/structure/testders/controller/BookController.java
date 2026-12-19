@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -58,6 +59,7 @@ public class BookController {
 
     @Operation(summary = "Kitabı sil",
             description = "404 (ERR-2500) Kitab tapılmasa")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         bookService.delete(id);
@@ -73,6 +75,7 @@ public class BookController {
 
     @Operation(summary = "Müəllifi kitabdan çıxar",
             description = "404 (ERR-2503) müəllif bu kitaba bağlı deyil")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{bookId}/authors/{authorId}")
     public ResponseEntity<Void> removeAuthor(@PathVariable Long bookId, @PathVariable Long authorId) {
         bookService.removeAuthor(bookId, authorId);

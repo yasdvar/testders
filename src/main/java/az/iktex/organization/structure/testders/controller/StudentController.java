@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -57,6 +58,7 @@ public class StudentController {
 
     @Operation(summary = "Tələbəni sil",
             description = "404 (ERR-2000) Tələbə tapılmasa")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         studentService.delete(id);
@@ -72,6 +74,7 @@ public class StudentController {
 
     @Operation(summary = "Tələbəni kursdan çıxar",
             description = "404 (ERR-2000) Tələbə tapılmasa; 404 (ERR-2100) Kurs tapılmasa; 409 (ERR-2002) kursa yazılmayıb")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{studentId}/courses/{courseId}")
     public ResponseEntity<Void> unenroll(@PathVariable Long studentId, @PathVariable Long courseId) {
         studentService.unenroll(studentId, courseId);
