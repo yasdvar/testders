@@ -8,6 +8,7 @@ import az.iktex.organization.structure.testders.exception.ForbiddenException;
 import az.iktex.organization.structure.testders.exception.UnauthorizedException;
 import az.iktex.organization.structure.testders.repository.AccountRepository;
 import az.iktex.organization.structure.testders.security.AuthPrincipal;
+import az.iktex.organization.structure.testders.service.TokenBlacklistService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -37,13 +38,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER = "Bearer ";
 
     private final JwtService jwtService;
+    private final TokenBlacklistService blacklistService;
     private final AccountRepository accountRepository;
     private final HandlerExceptionResolver resolver;
 
     public JwtAuthenticationFilter(JwtService jwtService,
+                                   TokenBlacklistService blacklistService,
                                    AccountRepository accountRepository,
                                    @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
         this.jwtService = jwtService;
+        this.blacklistService = blacklistService;
         this.accountRepository = accountRepository;
         this.resolver = resolver;
     }
@@ -72,7 +76,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 throw new UnauthorizedException(ErrorCode.AUTH_TOKEN_TYPE_MISMATCH);
             }
 
-            // DB blacklist yoxlaması (jti -> ERR-2704) Branch 4 (feature/token-blacklist)-də əlavə olunacaq
+            if (blacklistService.isBlacklisted(jti)) {
+                throw new UnauthorizedException(ErrorCode.AUTH_TOKEN_REVOKED);
+            }
 
             Account account = accountRepository.findByUsername(username)
                     .orElseThrow(() -> new UnauthorizedException(ErrorCode.AUTH_TOKEN_INVALID));

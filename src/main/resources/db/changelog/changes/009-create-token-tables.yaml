@@ -1,0 +1,154 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-1-create-auth-tokens
+      author: yasar-123
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: auth_tokens
+      changes:
+        - createTable:
+            tableName: auth_tokens
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_auth_tokens
+                    nullable: false
+              - column:
+                  name: jti
+                  type: varchar(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: session_id
+                  type: varchar(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_type
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: account_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: issued_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: revoked
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: revoked_at
+                  type: timestamp with time zone
+              - column:
+                  name: revoke_reason
+                  type: varchar(30)
+        - addUniqueConstraint:
+            tableName: auth_tokens
+            columnNames: jti
+            constraintName: uk_auth_token_jti
+        - addForeignKeyConstraint:
+            baseTableName: auth_tokens
+            baseColumnNames: account_id
+            referencedTableName: accounts
+            referencedColumnNames: id
+            constraintName: fk_auth_token_account
+        - createIndex:
+            tableName: auth_tokens
+            indexName: idx_auth_token_session
+            columns:
+              - column:
+                  name: session_id
+        - createIndex:
+            tableName: auth_tokens
+            indexName: idx_auth_token_account_revoked
+            columns:
+              - column:
+                  name: account_id
+              - column:
+                  name: revoked
+
+  - changeSet:
+      id: 009-2-create-token-blacklist
+      author: yasar-123
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: token_blacklist
+      changes:
+        - createTable:
+            tableName: token_blacklist
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_token_blacklist
+                    nullable: false
+              - column:
+                  name: jti
+                  type: varchar(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: account_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_type
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: blacklisted_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: token_blacklist
+            columnNames: jti
+            constraintName: uk_blacklist_jti
+        - addForeignKeyConstraint:
+            baseTableName: token_blacklist
+            baseColumnNames: account_id
+            referencedTableName: accounts
+            referencedColumnNames: id
+            constraintName: fk_blacklist_account
+        - createIndex:
+            tableName: token_blacklist
+            indexName: idx_blacklist_expires_at
+            columns:
+              - column:
+                  name: expires_at
